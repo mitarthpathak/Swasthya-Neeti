@@ -1,27 +1,38 @@
-import tailwindcss from '@tailwindcss/vite';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
-import path from 'path';
-import {defineConfig, loadEnv} from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
-export default defineConfig(({mode}) => {
-  const env = loadEnv(mode, '.', '');
+/** Writes /sw.js listing the built files, so first aid opens without internet. */
+function serviceWorker(): Plugin {
   return {
-    plugins: [react(), tailwindcss()],
-    resolve: {
-      alias: {
-        '@': path.resolve(__dirname, '.'),
-      },
+    name: 'service-worker',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      // Fonts are saved when first used; the simple version never needs them.
+      const files = Object.keys(bundle).filter((file) => /\.(js|css)$/.test(file)).map((file) => `/${file}`).sort();
+      const list = ['/', '/manifest.webmanifest', '/icon-192.png', ...files];
+      const template = readFileSync(new URL('./scripts/sw-template.js', import.meta.url), 'utf8');
+      const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+      const version = createHash('sha256').update(template + html + list.join()).digest('hex').slice(0, 12);
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: template.replace('__VERSION__', version).replace('__FILES__', JSON.stringify(list)),
+      });
     },
-    server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      proxy: {
-        '/api': {
-          target: env.VITE_API_BASE_URL || 'http://127.0.0.1:3001',
-          changeOrigin: true,
-        },
-      },
-    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, '.', '');
+  // The API checks that requests come from its own address, so keep the original Host header.
+  const proxy = { '/api': { target: env.API_PROXY_TARGET || 'http://127.0.0.1:3001', changeOrigin: false } };
+  return {
+    plugins: [react(), serviceWorker()],
+    // Inlined files would be data: links, which the security policy in vercel.json blocks.
+    build: { target: 'es2022', assetsInlineLimit: 0 },
+    server: { proxy, hmr: process.env.DISABLE_HMR !== 'true' },
+    preview: { proxy },
   };
 });
