@@ -198,6 +198,24 @@ describe('chat', () => {
   });
 });
 
+describe('answers and activity', () => {
+  it('gives the assistant the reviewed first aid steps for the danger it found', async () => {
+    await request(app).post('/api/chat').send({ message: 'saanp ne kaat liya' });
+    const prompt = JSON.stringify(ai.state.requests.at(-1));
+    expect(prompt).toContain('Do not tie a tight cloth or rope around the limb.');
+  });
+
+  it('counts questions for each of the last 30 days, today last', async () => {
+    const { agent } = await signUp();
+    await agent.post('/api/chat').send({ message: 'mild cold' });
+    const { days } = (await agent.get('/api/account/stats')).body.stats;
+    expect(days).toHaveLength(30);
+    expect(new Set(days.map((day) => day.date)).size).toBe(30);
+    expect(days.at(-1).count).toBe(1);
+    expect(days.slice(0, -1).every((day) => day.count === 0)).toBe(true);
+  });
+});
+
 describe('privacy: one person can never reach another person’s records', () => {
   it('ignores the email in the address and refuses guests', async () => {
     const { agent: asha, email } = await signUp();

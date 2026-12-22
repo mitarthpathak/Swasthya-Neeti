@@ -123,7 +123,10 @@ router.post('/account/password', requireDatabase, requireUser, passwordLimit, as
 /** Totals and daily activity for the dashboard. */
 router.get('/account/stats', requireDatabase, requireUser, async (req, res) => {
   const userEmail = req.user.email;
-  const since = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000);
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const indianDay = (time) => new Date(time + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const dates = Array.from({ length: 30 }, (_, index) => indianDay(Date.now() - (29 - index) * DAY_MS));
+  const since = new Date(`${dates[0]}T00:00:00+05:30`);
   const [conversations, reports, vitals, days] = await Promise.all([
     ChatMessage.distinct('conversationId', { userEmail }),
     Report.countDocuments({ userEmail }),
@@ -131,12 +134,12 @@ router.get('/account/stats', requireDatabase, requireUser, async (req, res) => {
     ChatMessage.aggregate([
       { $match: { userEmail, role: 'user', createdAt: { $gte: since } } },
       { $group: { _id: { $dateToString: { date: '$createdAt', format: '%Y-%m-%d', timezone: 'Asia/Kolkata' } }, count: { $sum: 1 } } },
-      { $sort: { _id: 1 } },
     ]),
   ]);
+  const counts = new Map(days.map((day) => [day._id, day.count]));
   res.json({
     success: true,
-    stats: { conversations: conversations.length, reports, vitals, days: days.map((day) => ({ date: day._id, count: day.count })) },
+    stats: { conversations: conversations.length, reports, vitals, days: dates.map((date) => ({ date, count: counts.get(date) ?? 0 })) },
   });
 });
 

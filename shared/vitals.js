@@ -40,7 +40,8 @@ export function assessVital(type, value, value2) {
         return { level: 'urgent', message: 'Very high. Rest 5 minutes and measure again. If still this high, see a doctor today. With chest pain, breathlessness or weakness, call 112.' };
       if (value >= 140 || diastolic >= 90) return { level: 'watch', message: 'High. Measure on another day and show a doctor.' };
       if (value < 90 || (diastolic > 0 && diastolic < 60)) return { level: 'watch', message: 'On the low side. See a doctor if you feel dizzy or faint.' };
-      return { level: 'ok', message: 'Below the high blood pressure range.' };
+      if (value >= 130 || diastolic >= 85) return { level: 'watch', message: 'A little above ideal. Measure again on another day.' };
+      return { level: 'ok', message: 'Within the usual range.' };
     }
     case 'sugar':
       if (value < 54) return { level: 'emergency', message: 'Dangerously low. Take sugar or juice now if awake, and get help.' };

@@ -1,4 +1,5 @@
 import { HELPLINES } from '../../shared/helplines.js';
+import { guidesEn } from '../../shared/firstAid.js';
 import { assessMessage, maxUrgency } from '../../shared/triage.js';
 import { streamCompletion } from './llm.js';
 
@@ -78,6 +79,10 @@ function systemPrompt({ language, triage, user }) {
         ? `A keyword check found a possible EMERGENCY in the latest message (${signs}). Unless it is clearly only a general question, start by telling them to call ${HELPLINES.emergency} or ${HELPLINES.ambulance} now, then give immediate first aid steps.`
         : `A keyword check found a possible warning sign in the latest message (${signs}). Unless it is clearly only a general question, tell them to see a health worker or doctor today.`,
     );
+  }
+  for (const id of new Set(triage.matches.map((match) => match.guide))) {
+    const guide = guidesEn[id];
+    if (guide) lines.push(`Reviewed first aid for "${guide.title}". Follow it and do not contradict it. Do: ${guide.steps.join(' ')} Avoid: ${guide.avoid.join(' ')}`);
   }
   lines.push(
     `After the reply, on a new line, write ${META_MARKER} followed by one line of JSON: {"urgency":"emergency|urgent|routine","suggestions":["...","...","..."]}. ` +

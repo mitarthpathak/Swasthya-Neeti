@@ -21,7 +21,7 @@ const ORDER = ['none', 'routine', 'urgent', 'emergency'];
  * do not work in Indic scripts.
  * `guide` is the id of the matching page in the first aid guide.
  */
-const RULES = [
+export const RULES = [
   {
     id: 'chest_pain',
     level: 'emergency',

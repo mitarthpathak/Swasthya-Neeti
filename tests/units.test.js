@@ -90,6 +90,7 @@ describe('assessVital', () => {
     ['temperature', 100.4, null, 'watch'],
     ['temperature', 104, null, 'urgent'],
     ['bloodPressure', 118, 76, 'ok'],
+    ['bloodPressure', 138, 80, 'watch'],
     ['bloodPressure', 142, 85, 'watch'],
     ['bloodPressure', 130, 92, 'watch'],
     ['bloodPressure', 150, 122, 'urgent'],
