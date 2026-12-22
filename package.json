@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "concurrently -k -n VITE,API -c cyan,green \"npm:dev:client\" \"npm:dev:server\"",
-    "dev:client": "vite --port=3000 --host=0.0.0.0",
+    "dev:client": "vite --port=3000 --strictPort --host=0.0.0.0",
     "dev:server": "node --watch server/index.js",
     "demo": "concurrently -k -n VITE,API -c cyan,green \"npm:dev:client\" \"node scripts/demo-server.js\"",
     "server": "node server/index.js",

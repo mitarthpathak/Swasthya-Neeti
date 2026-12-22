@@ -27,6 +27,8 @@ npm run demo
 
 Open http://localhost:3000. The demo uses canned answers and a temporary database. Everything is erased when you stop it. The first run downloads MongoDB, which can take a few minutes.
 
+If it says port 3000 is already in use, close the other program using it and try again.
+
 ## Run it for real
 
 You need a current Node.js 22 or 24.
