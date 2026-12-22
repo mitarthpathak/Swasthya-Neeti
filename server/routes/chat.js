@@ -1,307 +1,102 @@
-import express from 'express';
-import { randomUUID } from 'crypto';
-import { deleteConversationMessages, getConversationMessages, getDatabaseHealth, getRecentConversations, isDatabaseConfigured, saveChatMessage } from '../lib/database.js';
-import { fetchHealthUpdates } from '../lib/healthUpdates.js';
-import { generateHealthReply, generateSuggestedReplies, getGroqHealth, isGroqConfigured, translateUiCopy } from '../lib/groq.js';
+import { randomUUID } from 'node:crypto';
+import { Router } from 'express';
+import { normalizeLanguageName } from '../../shared/languages.js';
+import { requireDatabase } from '../db.js';
+import { answerHealthQuestion } from '../lib/healthChat.js';
+import { HttpError, text } from '../lib/http.js';
+import { isAiConfigured } from '../lib/llm.js';
+import { rateLimit } from '../lib/rateLimit.js';
+import { requireUser } from '../lib/sessions.js';
+import { ChatMessage } from '../models.js';
 
-const router = express.Router();
+const MAX_MESSAGE = 2000;
+const HISTORY_TURNS = 10;
+const router = Router();
 
-router.get('/health', async (_req, res) => {
-  const [database, ai] = await Promise.all([getDatabaseHealth(), getGroqHealth()]);
+function readHistory(value) {
+  return (Array.isArray(value) ? value : [])
+    .filter((item) => item?.role === 'user' || item?.role === 'assistant')
+    .map((item) => ({ role: item.role, content: text(item.content, 3000) }))
+    .filter((item) => item.content)
+    .slice(-HISTORY_TURNS);
+}
 
+async function saveExchange({ user, conversationId, language, message, answer }) {
+  const shared = { conversationId, userEmail: user.email, username: user.username, language };
+  const now = Date.now();
+  await ChatMessage.insertMany([
+    // Distinct timestamps keep the question above its answer when the chat is reopened.
+    { ...shared, id: randomUUID(), role: 'user', content: message, createdAt: new Date(now) },
+    { ...shared, id: randomUUID(), role: 'assistant', content: answer.reply, model: answer.model, metadata: { urgency: answer.urgency }, createdAt: new Date(now + 1) },
+  ]);
+}
+
+/** Streams newline-delimited JSON: {text} pieces, then one {done} or {error}. */
+router.post('/chat', rateLimit({ name: 'chat', max: 60, minutes: 10 }), async (req, res) => {
+  const message = text(req.body?.message, MAX_MESSAGE);
+  if (!message) throw new HttpError(400, 'Please type or say your question first.');
+  if (!isAiConfigured()) throw new HttpError(503, 'The assistant is not set up on this server yet. The first aid guide still works. In an emergency, call 112.');
+
+  const language = normalizeLanguageName(req.body?.language);
+  const conversationId = text(req.body?.conversationId, 64) || randomUUID();
+  const hangUp = new AbortController();
+  res.on('close', () => hangUp.abort());
+
+  const send = (event) => {
+    if (!res.headersSent) res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    res.write(`${JSON.stringify(event)}\n`);
+  };
+
+  try {
+    const events = answerHealthQuestion({ message, history: readHistory(req.body?.history), language, user: req.user, signal: hangUp.signal });
+    for await (const event of events) {
+      if (event.type === 'text') {
+        send({ text: event.text });
+        continue;
+      }
+      let saved = false;
+      if (req.user) {
+        saved = await saveExchange({ user: req.user, conversationId, language, message, answer: event }).then(
+          () => true,
+          (error) => (console.error('[chat] could not save:', error.message), false),
+        );
+      }
+      send({ done: { conversationId, urgency: event.urgency, suggestions: event.suggestions, saved } });
+    }
+  } catch (error) {
+    if (hangUp.signal.aborted) return;
+    console.error('[chat]', error.message);
+    const problem = 'The assistant could not answer just now. Please try again. In an emergency, call 112.';
+    if (!res.headersSent) throw new HttpError(502, problem);
+    send({ error: problem });
+  }
+  res.end();
+});
+
+router.get('/chat/conversations', requireDatabase, requireUser, async (req, res) => {
+  const conversations = await ChatMessage.aggregate([
+    { $match: { userEmail: req.user.email, role: 'user' } },
+    { $sort: { createdAt: 1 } },
+    { $group: { _id: '$conversationId', preview: { $first: '$content' }, language: { $last: '$language' }, updatedAt: { $last: '$createdAt' } } },
+    { $sort: { updatedAt: -1 } },
+    { $limit: 50 },
+    { $project: { _id: 0, conversationId: '$_id', preview: { $substrCP: ['$preview', 0, 140] }, language: 1, updatedAt: 1 } },
+  ]);
+  res.json({ success: true, conversations });
+});
+
+router.get('/chat/conversations/:id', requireDatabase, requireUser, async (req, res) => {
+  const messages = await ChatMessage.find({ userEmail: req.user.email, conversationId: req.params.id }).sort({ createdAt: 1 }).lean();
+  if (!messages.length) throw new HttpError(404, 'This chat was not found.');
   res.json({
     success: true,
-    status: {
-      api: 'ok',
-      database,
-      ai,
-    },
+    messages: messages.map(({ id, role, content, language, createdAt, metadata }) => ({ id, role, content, language, createdAt, urgency: metadata?.urgency ?? 'none' })),
   });
 });
 
-router.get('/chat/history', async (req, res) => {
-  const userEmail = typeof req.query.userEmail === 'string' ? req.query.userEmail.trim() : '';
-
-  if (!userEmail) {
-    return res.status(400).json({
-      success: false,
-      error: 'userEmail is required',
-    });
-  }
-
-  if (!isDatabaseConfigured()) {
-    return res.json({
-      success: true,
-      conversations: [],
-      saved: false,
-    });
-  }
-
-  try {
-    const conversations = await getRecentConversations(userEmail);
-    return res.json({
-      success: true,
-      conversations,
-      saved: true,
-    });
-  } catch (error) {
-    console.error('Chat history error:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to fetch chat history',
-    });
-  }
-});
-
-router.get('/chat/conversation', async (req, res) => {
-  const userEmail = typeof req.query.userEmail === 'string' ? req.query.userEmail.trim() : '';
-  const conversationId =
-    typeof req.query.conversationId === 'string' ? req.query.conversationId.trim() : '';
-
-  if (!userEmail || !conversationId) {
-    return res.status(400).json({
-      success: false,
-      error: 'userEmail and conversationId are required',
-    });
-  }
-
-  if (!isDatabaseConfigured()) {
-    return res.json({
-      success: true,
-      messages: [],
-      saved: false,
-    });
-  }
-
-  try {
-    const messages = await getConversationMessages(userEmail, conversationId);
-    return res.json({
-      success: true,
-      conversationId,
-      messages,
-      saved: true,
-    });
-  } catch (error) {
-    console.error('Conversation history error:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to fetch conversation history',
-    });
-  }
-});
-
-router.get('/chat/history/:conversationId', async (req, res) => {
-  const userEmail = typeof req.query.userEmail === 'string' ? req.query.userEmail.trim() : '';
-  const conversationId =
-    typeof req.params.conversationId === 'string' ? req.params.conversationId.trim() : '';
-
-  if (!userEmail || !conversationId) {
-    return res.status(400).json({
-      success: false,
-      error: 'userEmail and conversationId are required',
-    });
-  }
-
-  if (!isDatabaseConfigured()) {
-    return res.json({
-      success: true,
-      messages: [],
-      saved: false,
-    });
-  }
-
-  try {
-    const messages = await getConversationMessages(userEmail, conversationId);
-    return res.json({
-      success: true,
-      conversationId,
-      messages,
-      saved: true,
-    });
-  } catch (error) {
-    console.error('Legacy conversation history error:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to fetch conversation history',
-    });
-  }
-});
-
-router.delete('/chat/conversation', async (req, res) => {
-  const userEmail = typeof req.query.userEmail === 'string' ? req.query.userEmail.trim() : '';
-  const conversationId =
-    typeof req.query.conversationId === 'string' ? req.query.conversationId.trim() : '';
-
-  if (!userEmail || !conversationId) {
-    return res.status(400).json({
-      success: false,
-      error: 'userEmail and conversationId are required',
-    });
-  }
-
-  if (!isDatabaseConfigured()) {
-    return res.json({
-      success: true,
-      deletedCount: 0,
-      saved: false,
-    });
-  }
-
-  try {
-    const result = await deleteConversationMessages(userEmail, conversationId);
-    return res.json({
-      success: true,
-      conversationId,
-      deletedCount: result.deletedCount,
-      saved: true,
-    });
-  } catch (error) {
-    console.error('Delete conversation error:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to delete conversation',
-    });
-  }
-});
-
-router.get('/health-updates', async (_req, res) => {
-  try {
-    const updates = await fetchHealthUpdates();
-    return res.json({
-      success: true,
-      ...updates,
-    });
-  } catch (error) {
-    console.error('Health updates error:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to fetch health updates',
-    });
-  }
-});
-
-router.post('/chat', async (req, res) => {
-  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
-  const language = typeof req.body?.language === 'string' ? req.body.language.trim() : 'English';
-  const conversationId =
-    typeof req.body?.conversationId === 'string' && req.body.conversationId.trim()
-      ? req.body.conversationId.trim()
-      : randomUUID();
-  const history = Array.isArray(req.body?.history) ? req.body.history : [];
-  const user = req.body?.user && typeof req.body.user === 'object' ? req.body.user : null;
-  const userEmail = typeof user?.email === 'string' ? user.email.trim() : null;
-  const username = typeof user?.username === 'string' ? user.username.trim() : null;
-
-  if (!message) {
-    return res.status(400).json({
-      success: false,
-      error: 'Message is required',
-    });
-  }
-
-  if (!isGroqConfigured()) {
-    return res.status(500).json({
-      success: false,
-      error: 'GROQ_API_KEY is not configured on the server',
-    });
-  }
-
-  try {
-    const reply = await generateHealthReply({
-      message,
-      language,
-      history,
-    });
-    let suggestions = [];
-
-    try {
-      suggestions = await generateSuggestedReplies({
-        language,
-        userMessage: message,
-        assistantReply: reply.content,
-      });
-    } catch (suggestionError) {
-      console.error('Suggested replies error:', suggestionError);
-    }
-
-    let saved = false;
-    if (isDatabaseConfigured() && userEmail) {
-      await saveChatMessage({
-        id: randomUUID(),
-        conversationId,
-        userEmail,
-        username,
-        role: 'user',
-        language,
-        content: message,
-        metadata: {
-          source: 'chat-ui',
-        },
-      });
-
-      await saveChatMessage({
-        id: randomUUID(),
-        conversationId,
-        userEmail,
-        username,
-        role: 'assistant',
-        language,
-        content: reply.content,
-        model: reply.model,
-        metadata: {
-          source: 'chat-ui',
-        },
-      });
-
-      saved = true;
-    }
-
-    return res.json({
-      success: true,
-      conversationId,
-      reply: reply.content,
-      model: reply.model,
-      suggestions,
-      saved,
-    });
-  } catch (error) {
-    console.error('Chat API error:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Chat request failed',
-    });
-  }
-});
-
-router.post('/chat/translate-ui', async (req, res) => {
-  const language = typeof req.body?.language === 'string' ? req.body.language.trim() : 'English';
-  const copy = req.body?.copy;
-
-  if (!copy || typeof copy !== 'object' || Array.isArray(copy)) {
-    return res.status(400).json({
-      success: false,
-      error: 'copy must be a JSON object',
-    });
-  }
-
-  try {
-    const translated = await translateUiCopy({
-      targetLanguage: language,
-      copy,
-    });
-
-    return res.json({
-      success: true,
-      language,
-      copy: translated,
-    });
-  } catch (error) {
-    console.error('UI translation error:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'UI translation failed',
-    });
-  }
+router.delete('/chat/conversations/:id', requireDatabase, requireUser, async (req, res) => {
+  const { deletedCount } = await ChatMessage.deleteMany({ userEmail: req.user.email, conversationId: req.params.id });
+  res.json({ success: true, deletedCount });
 });
 
 export default router;
