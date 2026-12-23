@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {
-  BellDot, ChevronDown, ChevronRight, Clock3, Cross, Expand, HeartPulse, Languages, LoaderCircle, MessageSquarePlus, Mic, Moon,
+  BellDot, ChevronDown, ChevronRight, Clock3, Expand, HeartPulse, Languages, LoaderCircle, LogIn, MessageSquarePlus, Mic, Moon,
   PencilLine, RotateCcw, SendHorizontal, Settings2, ShieldCheck, Sparkles, Square, Sun, Trash2, Type, Volume2, X,
 } from 'lucide-react';
 import { LANGUAGES } from '../../shared/languages.js';
+import { Brand, MainNav } from '../components/AppFrame';
 import { BrandLogo } from '../components/BrandLogo';
 import { Markdown } from '../components/Markdown';
 import { PossibleCauses } from '../components/PossibleCauses';
@@ -108,19 +109,13 @@ export default function Chat({ user, settings, conversationId, onSignIn, onSignU
         <div className="chatpage-bg-glow glow-left" />
         <div className="chatpage-bg-glow glow-right" />
 
-        <motion.header animate={{ opacity: 1, y: 0 }} className="chatpage-topbar" initial={{ opacity: 0, y: -18 }} transition={{ duration: 0.55, ease: 'easeOut' }}>
-          <div className="chatpage-top-left">
-            <a className="chatpage-brand" href="#top">
-              <BrandLogo className="chatpage-avatar primary bubble-avatar" />
-              <div>
-                <strong>Swasthya-Neeti</strong>
-                <span>{status}</span>
-              </div>
-            </a>
-          </div>
+        {/* The same header as every other page, drawn in the style of the chat. */}
+        <motion.header animate={{ opacity: 1 }} className="chatpage-topbar" initial={{ opacity: 0 }} transition={{ duration: 0.55, ease: 'easeOut' }}>
+          <Brand />
+          <MainNav className="chatpage-nav" copy={copy} page="chat" />
 
           <div className="chatpage-top-actions">
-            <button className="chatpage-update-bell" onClick={() => setPanel('updates')} type="button">
+            <button className="chatpage-update-bell chatpage-updates-button" onClick={() => setPanel('updates')} type="button">
               <BellDot aria-hidden size={18} />
               <span>{copy.updates}</span>
             </button>
@@ -171,15 +166,13 @@ export default function Chat({ user, settings, conversationId, onSignIn, onSignU
 
             {user ? (
               <a aria-label={`${copy.dashboard}: ${user.username}`} className="chatpage-user-card" href="#dashboard/account">
-                <UserCard name={user.username} title={fill(copy.greeting, { name: user.username })} />
+                <span className="chatpage-avatar secondary">{user.username.trim().slice(0, 1).toUpperCase() || <HeartPulse size={18} />}</span>
+                <strong>{user.username}</strong>
               </a>
             ) : (
               <>
-                <button className="chatpage-user-card guest" onClick={onSignIn} type="button">
-                  <UserCard name="" note={copy.signInToSave} title={copy.greetingGuest} />
-                </button>
-                <button className="chatpage-logout" onClick={onSignIn} type="button">{copy.signIn}</button>
                 <button className="chatpage-notify" onClick={onSignUp} type="button">{copy.signUp}</button>
+                <button className="chatpage-logout" onClick={onSignIn} type="button"><LogIn aria-hidden size={16} /> <span>{copy.signIn}</span></button>
               </>
             )}
           </div>
@@ -260,8 +253,7 @@ export default function Chat({ user, settings, conversationId, onSignIn, onSignU
                     <span>{copy.quickTools}</span>
                     <button onClick={() => fillDraft(copy.dangerSignsPrompt)} type="button">{copy.dangerSigns}</button>
                     <button onClick={() => fillDraft(copy.careSummaryPrompt)} type="button">{copy.careSummary}</button>
-                    <a href="#first-aid"><Cross aria-hidden size={16} /> {copy.firstAid}</a>
-                    <a href="#dashboard"><HeartPulse aria-hidden size={16} /> {copy.dashboard}</a>
+                    <button onClick={() => setPanel('updates')} type="button">{copy.updates}</button>
                   </div>
                 </div>
               </div>
@@ -271,7 +263,7 @@ export default function Chat({ user, settings, conversationId, onSignIn, onSignU
 
         <div className="chatpage-sidebar-dock">
           <button aria-label={copy.newChat} className="chatpage-dock-button" onClick={startNew} title={copy.newChat} type="button"><MessageSquarePlus size={18} /></button>
-          <button aria-label={copy.savedChats} className="chatpage-dock-button" onClick={() => setPanel('history')} title={copy.savedChats} type="button"><Clock3 size={18} /></button>
+          <button aria-label={copy.savedChats} className="chatpage-dock-button dock-history" onClick={() => setPanel('history')} title={copy.savedChats} type="button"><Clock3 size={18} /></button>
           <button aria-label={copy.quickTools} className="chatpage-dock-button primary" onClick={() => setPanel('expanded')} title={copy.quickTools} type="button"><Expand size={18} /></button>
         </div>
 
@@ -323,6 +315,7 @@ export default function Chat({ user, settings, conversationId, onSignIn, onSignU
             </Conversation>
 
             <div className="chatpage-input-wrap">
+              {!online && <p className="chatpage-offline" role="status">{copy.offline}</p>}
               {chat.warning && showWarning && <WarningPanel copy={copy} onDismiss={() => setDismissed(chat.warning)} warning={chat.warning} />}
               {started && prompts.length > 0 && !chat.isBusy && !draft && (
                 <div className="chatpage-prompt-list chatpage-prompt-list-inline">
@@ -430,19 +423,6 @@ export default function Chat({ user, settings, conversationId, onSignIn, onSignU
         </footer>
       </div>
     </MotionConfig>
-  );
-}
-
-function UserCard({ name, title, note }: { name: string; title: string; note?: string }) {
-  return (
-    <>
-      <div className="chatpage-avatar secondary">{name.trim().slice(0, 1).toUpperCase() || <HeartPulse size={20} />}</div>
-      <div>
-        <strong>{title}</strong>
-        {note && <span>{note}</span>}
-      </div>
-      <ChevronRight aria-hidden size={16} />
-    </>
   );
 }
 

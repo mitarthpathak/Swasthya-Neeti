@@ -136,7 +136,7 @@ describe('chat', () => {
     routes['GET /api/chat/conversations'] = { body: { conversations: [] } };
     routes['POST /api/chat'] = answer('Private answer.');
     open('#chat');
-    await screen.findAllByText('Namaste, Asha');
+    await screen.findAllByText('Namaste Asha!');
     await userEvent.type(await box(), 'private question{Enter}');
     await screen.findByText('Private answer.');
     window.dispatchEvent(new Event('sn:signed-out'));
