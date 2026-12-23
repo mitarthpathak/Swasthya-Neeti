@@ -176,7 +176,7 @@
 .kit-copy-card h2, .features h2, .home-help h2 { font-family: var(--font-headline); font-weight: 700; line-height: 1.1; letter-spacing: -0.035em; }
 .kit-copy-card h2 { margin-block: 0.6rem 1rem; font-size: clamp(1.9rem, 3.6vw, 3.2rem); }
 .kit-copy-card p:not(.eyebrow) { color: var(--muted); font-size: 1.1rem; }
-.story-stat { margin-top: 1.4rem; padding: 0.6rem 1rem; border-radius: 999px; background: var(--accent-soft); color: var(--primary); font-weight: 700; }
+.story-stat { margin-top: 1.4rem; padding: 0.6rem 1rem; border-radius: 999px; background: var(--accent-soft); color: color-mix(in srgb, var(--primary) 85%, var(--ink)); font-weight: 700; }
 .kit-story-visual { min-width: 0; }
 .kit-visual-frame { position: sticky; top: 5.5rem; display: grid; height: calc(100svh - 7rem); place-items: center; border: 1px solid var(--line); border-radius: 1.75rem; background: linear-gradient(180deg, #fffdf9, #fdeee2); overflow: hidden; perspective: 1600px; }
 

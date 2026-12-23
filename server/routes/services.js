@@ -4,7 +4,7 @@ import { findLanguage } from '../../shared/languages.js';
 import { getDatabaseHealth } from '../db.js';
 import { fetchHealthUpdates } from '../lib/healthUpdates.js';
 import { HttpError } from '../lib/http.js';
-import { isRealKey, providers } from '../lib/llm.js';
+import { checkAi, isRealKey, providers } from '../lib/llm.js';
 import { rateLimit } from '../lib/rateLimit.js';
 import { transcribe } from '../lib/transcription.js';
 import { MAX_UPLOAD_BYTES } from '../lib/uploads.js';
@@ -22,6 +22,19 @@ router.get('/health', async (_req, res) => {
       ai: { configured: Boolean(provider), model: provider?.model ?? null },
       voice: { configured: isRealKey(process.env.GROQ_API_KEY) },
     },
+  });
+});
+
+// For the site owner: which AI models answer right now, and why the others do not.
+let lastCheck = { at: 0, models: null };
+router.get('/health/ai', rateLimit({ name: 'ai-check', max: 10, minutes: 10 }), async (_req, res) => {
+  if (Date.now() - lastCheck.at > 60_000) lastCheck = { at: Date.now(), models: checkAi() };
+  const models = await lastCheck.models;
+  res.json({
+    success: true,
+    working: models.some((model) => model.ok),
+    models,
+    keys: { GEMINI_API_KEY: isRealKey(process.env.GEMINI_API_KEY) ? 'set' : 'missing', GROQ_API_KEY: isRealKey(process.env.GROQ_API_KEY) ? 'set' : 'missing' },
   });
 });
 

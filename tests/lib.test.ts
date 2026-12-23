@@ -65,7 +65,7 @@ describe('small helpers', () => {
 
 describe('reading a streamed answer', () => {
   afterEach(() => vi.unstubAllGlobals());
-  const question = { message: 'hi', language: 'English', conversationId: null, history: [] };
+  const question = { message: 'hi', language: 'English', conversationId: null, causes: [], history: [] };
   const respond = (bytes: Uint8Array[]) =>
     vi.stubGlobal('fetch', async () => new Response(new ReadableStream({ start(stream) { bytes.forEach((part) => stream.enqueue(part)); stream.close(); } })));
   const encode = (text: string) => new TextEncoder().encode(text);

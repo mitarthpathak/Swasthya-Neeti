@@ -219,3 +219,11 @@
 @media print {
   .frame-head, .frame-nav, .call-row, .chip, .text-button { display: none !important; }
 }
+
+/* Possible causes in the simple chat. */
+.lite-causes { padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; }
+.lite-causes h2 { font-size: 1.05rem; }
+.lite-causes ul { display: grid; gap: 0.6rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.lite-causes li span { font-weight: 600; }
+.lite-causes li span::before { content: '· '; }
+.lite-causes li p { font-size: 0.92rem; }

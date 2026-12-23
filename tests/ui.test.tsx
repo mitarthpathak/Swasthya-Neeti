@@ -87,16 +87,37 @@ describe('chat', () => {
     expect(document.querySelectorAll('.chat-bubble.user')).toHaveLength(1);
   });
 
-  it("shows the assistant's own estimates as possible causes, and a health tip when it gave none", async () => {
-    routes['POST /api/chat'] = answer('Rest well.', 'routine', [{ name: 'Common cold', chance: 55 }]);
+  it('explains possible causes one at a time, and shows how an estimate moved', async () => {
+    const cold = { name: 'Common cold', chance: 55, why: 'You have a runny nose.', check: 'If breathing is hard.', serious: false };
+    const dengue = { name: 'Dengue', chance: 10, why: 'You have fever.', check: 'If you see a rash.', serious: true };
+    routes['POST /api/chat'] = answer('Rest well.', 'routine', [cold, dengue]);
     open('#chat');
     await box();
     expect(screen.getByText('Health Tip')).toBeTruthy();
     expect(screen.queryByText('Possible Causes')).toBeNull();
     await userEvent.type(await box(), 'cold and cough{Enter}');
     expect(await screen.findByText('Possible Causes')).toBeTruthy();
-    expect(screen.getByText('55%')).toBeTruthy();
     expect(screen.getByText(/Not a diagnosis/)).toBeTruthy();
+    expect(screen.getByText('about 6 in 10')).toBeTruthy();
+    expect(screen.getByText('You have a runny nose.')).toBeTruthy();
+    expect(screen.getByText('Get this checked')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: /Dengue/ }));
+    expect(screen.getByText('If you see a rash.')).toBeTruthy();
+    routes['POST /api/chat'] = answer('Get a blood test.', 'routine', [{ ...dengue, chance: 40 }]);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Ask about this' }).at(-1)!);
+    expect(await screen.findByText('10% before')).toBeTruthy();
+    expect(screen.getByText(/Tell me more about Dengue/)).toBeTruthy();
+  });
+
+  it('puts getting help before causes in an emergency', async () => {
+    routes['POST /api/chat'] = answer('Call 112 now.', 'emergency', [{ name: 'Heart problem', chance: 60 }]);
+    open('#chat');
+    await userEvent.type(await box(), 'chest pain{Enter}');
+    expect(await screen.findByText(/Get help first/)).toBeTruthy();
+    expect(screen.queryByText('60%')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Show possible causes' }));
+    expect(screen.getByText('60%')).toBeTruthy();
   });
 
   it('switches the whole screen to Hindi and remembers it', async () => {

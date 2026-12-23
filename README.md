@@ -57,6 +57,18 @@ You need a current Node.js 22 or 24.
 
 `http://localhost:3000/api/health` shows which parts are set up.
 
+## If the chat does not answer
+
+Open `/api/health/ai` on your site. It asks every AI model for one word and shows which ones work, and why the others do not:
+
+| It says | What to do |
+| --- | --- |
+| `missing` next to a key | Add the key in Vercel under **Settings > Environment Variables**. Tick **Preview** as well as **Production**, then redeploy |
+| the key was refused | Make a new key and replace the old one, then redeploy |
+| the free limit is used up for now | Wait, or add the second key so the other service can take over |
+
+Everywhere except the live site, the chat also shows these reasons under its error message.
+
 ## Put it online with Vercel
 
 1. Import this repository in Vercel. `vercel.json` has the build settings.
@@ -81,7 +93,7 @@ tests/      Vitest
 docs/archive/ Early planning notes
 ```
 
-How a question is answered: the phone checks it for danger signs and shows a warning at once. The server checks it again, adds the matching first aid steps to the AI's instructions, and streams the answer back. If Gemini fails, Groq is tried. The most serious result from the rules or the AI wins, so the AI can raise a warning but never remove one. With its answer the AI also sends rough estimates for the "Possible Causes" card, which is marked as an estimate and not a diagnosis.
+How a question is answered: the phone checks it for danger signs and shows a warning at once. The server checks it again, adds the matching first aid steps to the AI's instructions, and streams the answer back. Two Gemini models are tried, then two Groq models, so one refused model or used-up free limit does not stop the chat. The most serious result from the rules or the AI wins, so the AI can raise a warning but never remove one. With its answer the AI also sends up to five possible causes, each with a rough chance, the reason it fits and the sign that means "see a doctor". The "Possible Causes" card shows them as people out of ten. It is marked as an estimate and not a diagnosis, and stays closed in an emergency.
 
 Security in short: sessions are HttpOnly cookies stored hashed, passwords use scrypt, every record query is limited to its owner, sign-in and AI calls are rate limited, and nothing private is saved by the offline cache.
 

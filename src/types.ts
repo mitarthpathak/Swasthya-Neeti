@@ -14,7 +14,16 @@ export type AuthMode = 'signin' | 'signup';
 
 export type Conversation = { conversationId: string; preview: string; language: string; updatedAt: string };
 
-export type Cause = { name: string; chance: number };
+export type Cause = {
+  name: string;
+  /** Rough chance in percent, 1 to 95. */
+  chance: number;
+  /** The chance in the answer before this one. */
+  was?: number;
+  why?: string;
+  check?: string;
+  serious?: boolean;
+};
 
 export type SavedMessage = {
   id: string;

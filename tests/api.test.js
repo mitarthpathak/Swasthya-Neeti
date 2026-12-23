@@ -30,6 +30,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   ai.state.failWith = null;
+  ai.state.refuse = null;
   ai.state.requests.length = 0;
   await RateLimit.deleteMany({});
 });
@@ -168,7 +169,7 @@ describe('chat', () => {
     const { messages } = (await agent.get(`/api/chat/conversations/${conversationId}`)).body;
     expect(messages.map((message) => message.role)).toEqual(['user', 'assistant', 'user', 'assistant']);
 
-    expect(messages.at(-1).causes[0]).toEqual({ name: 'Common cold', chance: 55 });
+    expect(messages.at(-1).causes[0]).toMatchObject({ name: 'Common cold', chance: 55, serious: false });
     expect((await agent.delete(`/api/chat/conversations/${conversationId}`)).body.deletedCount).toBe(4);
     expect((await agent.get(`/api/chat/conversations/${conversationId}`)).status).toBe(404);
   });
@@ -191,6 +192,57 @@ describe('chat', () => {
     expect(response.status).toBe(502);
     expect(response.body.error).toContain('112');
     expect(response.text).not.toContain('simulated');
+  });
+
+  it('still answers when the first model is refused, with the plain request version 1 used', async () => {
+    ai.state.refuse = (body) => body.model === 'gemini-3.5-flash-lite' && { status: 429, message: 'Quota exceeded' };
+    const response = await request(app).post('/api/chat').send({ message: 'I have a cold' });
+    expect(response.status).toBe(200);
+    expect(response.text).toContain('Rest and drink water');
+    const used = ai.state.requests.at(-1);
+    expect(used.model).toBe('gemini-2.5-flash');
+    expect(used.stream).toBeUndefined();
+    expect(used.reasoning_effort).toBeUndefined();
+  });
+
+  it('tries a refused key once, then moves to the other service', async () => {
+    ai.state.refuse = (body) => body.model.startsWith('gemini') && { status: 400, message: 'Please pass a valid API key' };
+    const response = await request(app).post('/api/chat').send({ message: 'I have a cold' });
+    expect(response.text).toContain('"done"');
+    expect(ai.state.requests.map(({ model }) => model)).toEqual(['gemini-3.5-flash-lite', 'openai/gpt-oss-120b']);
+  });
+
+  it('tells the owner why every model failed, but never on the live site', async () => {
+    ai.state.refuse = () => ({ status: 429, message: 'Quota exceeded for project 12345' });
+    const ask = () => request(app).post('/api/chat').send({ message: 'I have a cold' });
+    const preview = (await ask()).body.error;
+    expect(preview).toContain('reached its limit');
+    expect(preview).toContain('gemini (gemini-3.5-flash-lite): the free limit is used up for now (429)');
+    expect(preview).not.toContain('12345');
+    process.env.VERCEL_ENV = 'production';
+    try {
+      expect((await ask()).body.error).not.toContain('gemini');
+    } finally {
+      delete process.env.VERCEL_ENV;
+    }
+  });
+
+  it('reports which models work', async () => {
+    ai.state.refuse = (body) => body.model === 'openai/gpt-oss-120b' && { status: 404, message: 'no such model' };
+    const { body } = await request(app).get('/api/health/ai');
+    expect(body.working).toBe(true);
+    expect(body.keys).toEqual({ GEMINI_API_KEY: 'set', GROQ_API_KEY: 'set' });
+    expect(body.models.map(({ model, ok, note }) => [model, ok, note])).toEqual([
+      ['gemini-3.5-flash-lite', true, 'working'],
+      ['gemini-2.5-flash', true, 'working'],
+      ['openai/gpt-oss-120b', false, 'the model was not found (404)'],
+      ['openai/gpt-oss-20b', true, 'working'],
+    ]);
+  });
+
+  it('gives the assistant its earlier estimates so the names stay the same', async () => {
+    await request(app).post('/api/chat').send({ message: 'Since two days', causes: [{ name: 'Viral fever', chance: 30, why: 'x' }, { name: 5 }] });
+    expect(ai.state.requests.at(-1).messages[0].content).toContain('[{"name":"Viral fever","chance":30}]');
   });
 
   it('needs a message', async () => {

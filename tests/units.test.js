@@ -32,8 +32,11 @@ describe('ReplySplitter', () => {
   });
 
   it('keeps only sensible possible causes, most likely first and never certain', () => {
-    const meta = { causes: [{ name: ' Flu ', chance: 20.4 }, { name: 'Cold', chance: 100 }, { name: '', chance: 5 }, { name: 'X', chance: '50' }, { name: 'Y', chance: -3 }, null] };
-    expect(run(`Hi[[META]]${JSON.stringify(meta)}`, 5).causes).toEqual([{ name: 'Cold', chance: 95 }, { name: 'Flu', chance: 20 }]);
+    const meta = { causes: [{ name: ' Flu ', chance: 20.4, serious: true }, { name: 'Cold', chance: 100, why: ' You\n sneeze. ', check: 7 }, { name: 'cold', chance: 9 }, { name: '', chance: 5 }, { name: 'X', chance: '50' }, { name: 'Y', chance: -3 }, null] };
+    expect(run(`Hi[[META]]${JSON.stringify(meta)}`, 5).causes).toEqual([
+      { name: 'Cold', chance: 95, why: 'You sneeze.', check: '', serious: false },
+      { name: 'Flu', chance: 20, why: '', check: '', serious: true },
+    ]);
   });
 });
 

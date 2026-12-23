@@ -97,7 +97,7 @@ type ChatEvent = { text?: string; done?: ChatResult; error?: string };
 
 /** Ask a question. `onText` runs for each piece of the reply as it arrives. */
 export async function askQuestion(
-  question: { message: string; language: string; conversationId: string | null; history: { role: string; content: string }[] },
+  question: { message: string; language: string; conversationId: string | null; causes: Pick<Cause, 'name' | 'chance'>[]; history: { role: string; content: string }[] },
   onText: (piece: string) => void,
   signal: AbortSignal,
 ): Promise<ChatResult> {

@@ -28,16 +28,26 @@ const chunk = (content) => `data: ${JSON.stringify({ choices: [{ delta: { conten
 
 function chatText(messages) {
   const emergency = messages[0].content.includes('possible EMERGENCY');
+  const followUp = messages.length > 2;
   const causes = emergency
-    ? [{ name: 'Heart problem', chance: 60 }, { name: 'Severe acidity', chance: 20 }, { name: 'Muscle strain', chance: 10 }]
-    : [{ name: 'Common cold', chance: 55 }, { name: 'Viral fever', chance: 30 }, { name: 'Flu', chance: 20 }, { name: 'Dehydration', chance: 10 }];
+    ? [
+        { name: 'Heart problem', chance: 60, why: 'Chest pain with sweating can come from the heart.', check: 'Go to hospital now. Do not wait.', serious: true },
+        { name: 'Severe acidity', chance: 20, why: 'Acidity can also burn in the chest.', check: 'Only a doctor can tell it apart from the heart.', serious: false },
+        { name: 'Muscle strain', chance: 10, why: 'Heavy work can make the chest sore.', check: 'See a doctor if it hurts at rest.', serious: false },
+      ]
+    : [
+        { name: 'Common cold', chance: followUp ? 35 : 55, why: 'You told me about a runny nose and a mild fever.', check: 'See a doctor if breathing becomes hard.', serious: false },
+        { name: 'Viral fever', chance: followUp ? 60 : 30, why: 'Fever with body pain fits this.', check: 'See a doctor if the fever lasts more than 3 days.', serious: false },
+        { name: 'Flu', chance: 20, why: 'Flu starts suddenly, with fever and tiredness.', check: 'See a doctor if you feel confused or very weak.', serious: false },
+        { name: 'Dengue', chance: 10, why: 'Fever is common with dengue in the rainy season.', check: 'Get a blood test if there is a rash, bleeding or strong belly pain.', serious: true },
+      ];
   const meta = { urgency: emergency ? 'emergency' : 'routine', suggestions: ['Since yesterday', 'About 3 days', 'More than a week'], causes };
   return `${emergency ? REPLIES.emergency : REPLIES.usual}\n[[META]]${JSON.stringify(meta)}`;
 }
 
 /** `state` lets a test inspect requests or make the service fail. */
 export function startFakeAi({ port = 0, delayMs = 0 } = {}) {
-  const state = { requests: [], failWith: null };
+  const state = { requests: [], failWith: null, refuse: null };
   const server = http.createServer(async (req, res) => {
     const parts = [];
     for await (const part of req) parts.push(part);
@@ -53,8 +63,13 @@ export function startFakeAi({ port = 0, delayMs = 0 } = {}) {
     }
     const body = JSON.parse(raw.toString());
     state.requests.push(body);
+    const refused = state.refuse?.(body);
+    if (refused) {
+      res.writeHead(refused.status, { 'Content-Type': 'application/json' }).end(JSON.stringify([{ error: { code: refused.status, message: refused.message } }]));
+      return;
+    }
     if (!body.stream) {
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(REPORT) } }] }));
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ choices: [{ message: { content: body.response_format ? JSON.stringify(REPORT) : chatText(body.messages) } }] }));
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });

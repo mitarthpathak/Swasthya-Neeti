@@ -10,6 +10,7 @@ import { useChat, type Message } from '../hooks/useChat';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { fill, languageCode, useCopy, type Copy } from '../i18n';
 import { api } from '../lib/api';
+import { inTen } from '../lib/causes';
 import { formatDate, formatTime } from '../lib/dates';
 import { useSpeech } from '../lib/speech';
 import type { Settings } from '../lib/settings';
@@ -216,6 +217,15 @@ function Messages({ chat, copy, language, name, speech }: { chat: ChatState; cop
         {chat.messages.map((message) => (
           <Bubble copy={copy} key={message.id} message={message} onRetry={message === last ? chat.retry : undefined} speech={speech} speechCode={languageCode(language)} />
         ))}
+        {chat.causes.length > 0 && !chat.isBusy && chat.warning?.level !== 'emergency' && (
+          <section className="lite-causes">
+            <h2>{copy.causesTitle}</h2>
+            <p className="muted">{copy.causesNote}</p>
+            <ul>
+              {chat.causes.map(({ name, chance, why }) => <li key={name}><strong>{name}</strong> <span>{fill(copy.causesInTen, { n: String(inTen(chance)) })}</span>{why && <p>{why}</p>}</li>)}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );
@@ -228,7 +238,7 @@ function Bubble({ message, copy, onRetry, speech, speechCode }: BubbleProps) {
   if (message.status === 'failed') {
     return (
       <article className="bubble bubble-failed">
-        <p>{message.content}</p>
+        <Markdown>{message.content}</Markdown>
         {onRetry && <button className="chip" onClick={onRetry} type="button"><RotateCcw aria-hidden size={16} /> {copy.retry}</button>}
       </article>
     );

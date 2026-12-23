@@ -4,7 +4,7 @@ import { normalizeLanguageName } from '../../shared/languages.js';
 import { requireDatabase } from '../db.js';
 import { answerHealthQuestion } from '../lib/healthChat.js';
 import { HttpError, text } from '../lib/http.js';
-import { isAiConfigured } from '../lib/llm.js';
+import { AiError, isAiConfigured } from '../lib/llm.js';
 import { rateLimit } from '../lib/rateLimit.js';
 import { requireUser } from '../lib/sessions.js';
 import { ChatMessage } from '../models.js';
@@ -31,6 +31,18 @@ async function saveExchange({ user, conversationId, language, message, answer })
   ]);
 }
 
+/** What to tell the person. Outside the live site it also tells the owner what to fix. */
+function explain(error) {
+  const reason = error instanceof AiError ? error.reason : null;
+  const problem =
+    reason === 'limit'
+      ? 'The assistant has reached its limit for now. Please try again in a few minutes. In an emergency, call 112.'
+      : 'The assistant could not answer just now. Please try again. In an emergency, call 112.';
+  if (!(error instanceof AiError) || process.env.VERCEL_ENV === 'production') return problem;
+  const tried = error.tried.map(({ provider, model, message }) => `- ${provider} (${model}): ${message}`).join('\n');
+  return `${problem}\n\n**For the site owner** (not shown on the live site):\n\n${tried}`;
+}
+
 /** Streams newline-delimited JSON: {text} pieces, then one {done} or {error}. */
 router.post('/chat', rateLimit({ name: 'chat', max: 60, minutes: 10 }), async (req, res) => {
   const message = text(req.body?.message, MAX_MESSAGE);
@@ -48,7 +60,7 @@ router.post('/chat', rateLimit({ name: 'chat', max: 60, minutes: 10 }), async (r
   };
 
   try {
-    const events = answerHealthQuestion({ message, history: readHistory(req.body?.history), language, user: req.user, signal: hangUp.signal });
+    const events = answerHealthQuestion({ message, history: readHistory(req.body?.history), earlierCauses: req.body?.causes, language, user: req.user, signal: hangUp.signal });
     for await (const event of events) {
       if (event.type === 'text') {
         send({ text: event.text });
@@ -66,7 +78,7 @@ router.post('/chat', rateLimit({ name: 'chat', max: 60, minutes: 10 }), async (r
   } catch (error) {
     if (hangUp.signal.aborted) return;
     console.error('[chat]', error.message);
-    const problem = 'The assistant could not answer just now. Please try again. In an emergency, call 112.';
+    const problem = explain(error);
     if (!res.headersSent) throw new HttpError(502, problem);
     send({ error: problem });
   }

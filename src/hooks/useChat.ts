@@ -109,6 +109,7 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
           message: question,
           language,
           conversationId,
+          causes: causes.map(({ name, chance }) => ({ name, chance })),
           history: earlier.filter((message) => message.status === 'done').map(({ role, content }) => ({ role, content })),
         },
         (piece) => updateReply((message) => ({ content: message.content + piece })),
@@ -118,7 +119,7 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
       updateReply(() => ({ status: 'done' }));
       setConversationId(result.conversationId);
       setSuggestions(result.suggestions);
-      setCauses(result.causes ?? []);
+      setCauses((result.causes ?? []).map((cause) => ({ ...cause, was: causes.find(({ name }) => name === cause.name)?.chance })));
       setWarning((current) => warningFor(question, result.urgency) ?? current);
       if (result.saved) void refreshConversations();
     } catch (error) {

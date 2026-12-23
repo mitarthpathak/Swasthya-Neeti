@@ -7,9 +7,11 @@ import {
 import { LANGUAGES } from '../../shared/languages.js';
 import { BrandLogo } from '../components/BrandLogo';
 import { Markdown } from '../components/Markdown';
+import { PossibleCauses } from '../components/PossibleCauses';
 import { WarningPanel } from '../components/WarningPanel';
 import { EXPERT_PHONE } from '../config';
 import { useChat, type Message } from '../hooks/useChat';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useOnline } from '../hooks/useOnline';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { fill, languageCode, useCopy, type Copy } from '../i18n';
@@ -17,7 +19,7 @@ import { api } from '../lib/api';
 import { formatDate, formatTime } from '../lib/dates';
 import type { Settings } from '../lib/settings';
 import { useSpeech } from '../lib/speech';
-import type { Cause, HealthAlert, User } from '../types';
+import type { HealthAlert, User } from '../types';
 import '../styles/chat.css';
 
 type ChatProps = { user: User | null; settings: Settings; conversationId: string; onSignIn: () => void; onSignUp: () => void };
@@ -94,6 +96,11 @@ export default function Chat({ user, settings, conversationId, onSignIn, onSignU
   const status = online ? copy.online : copy.offline;
   const languageName = LANGUAGES.find(({ name }) => name === language)?.native ?? language;
   const latest = chat.messages.at(-1);
+  // Beside the chat when there is room, otherwise under the answer it belongs to.
+  const hasSideColumn = useMediaQuery('(min-width: 1081px)');
+  const causes = chat.causes.length > 0 && (
+    <PossibleCauses causes={chat.causes} copy={copy} emergency={chat.warning?.level === 'emergency'} onAsk={ask} speech={speech} speechCode={languageCode(language)} updating={chat.isBusy} />
+  );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -312,6 +319,7 @@ export default function Chat({ user, settings, conversationId, onSignIn, onSignU
               {chat.messages.map((message) => (
                 <Bubble copy={copy} key={message.id} message={message} onRetry={message === latest ? chat.retry : undefined} speech={speech} speechCode={languageCode(language)} />
               ))}
+              {!hasSideColumn && !chat.isBusy && causes && <div className="causes-inline">{causes}</div>}
             </Conversation>
 
             <div className="chatpage-input-wrap">
@@ -364,9 +372,11 @@ export default function Chat({ user, settings, conversationId, onSignIn, onSignU
           </motion.section>
 
           <motion.aside animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }} className="chatpage-side-column" initial={{ opacity: 0, x: 24, filter: 'blur(10px)' }} transition={{ duration: 0.7, delay: 0.08, ease: 'easeOut' }}>
-            <motion.div animate={{ y: [0, -6, 0] }} className="chatpage-side-card tip-card" transition={{ repeat: Infinity, duration: 4.8, ease: 'easeInOut' }}>
-              {chat.causes.length > 0 ? <PossibleCauses causes={chat.causes} copy={copy} /> : <HealthTip copy={copy} />}
-            </motion.div>
+            {hasSideColumn && causes ? (
+              <motion.div {...popIn} className="chatpage-side-card causes-card" key="causes">{causes}</motion.div>
+            ) : (
+              <motion.div animate={{ y: [0, -6, 0] }} className="chatpage-side-card tip-card" key="tip" transition={{ repeat: Infinity, duration: 4.8, ease: 'easeInOut' }}><HealthTip copy={copy} /></motion.div>
+            )}
 
             <div className={`chatpage-side-card language-card${languageOpen ? ' open' : ''}`} ref={languageRef}>
               <div className="language-head">
@@ -445,7 +455,10 @@ function Conversation({ latest, children }: { latest?: Message; children: ReactN
   }, [latest?.id]);
   useEffect(() => {
     const list = listRef.current;
-    if (list && latest && followRef.current) list.scrollTop = list.scrollHeight;
+    if (!list || !latest || !followRef.current) return;
+    // Stop at the answer, with only the top of the possible causes showing below it.
+    const below = list.querySelector<HTMLElement>('.causes-inline')?.offsetHeight ?? 0;
+    list.scrollTop = list.scrollHeight - list.clientHeight - Math.max(0, below - 72);
   }, [latest?.id, latest?.content, latest?.status]);
 
   return (
@@ -521,30 +534,6 @@ function HealthTip({ copy }: { copy: Copy }) {
           {copy.healthTips[index]}
         </motion.p>
       </AnimatePresence>
-    </>
-  );
-}
-
-/** The AI's own rough estimates, sent with its answer. */
-function PossibleCauses({ causes, copy }: { causes: Cause[]; copy: Copy }) {
-  return (
-    <>
-      <div className="tip-head"><Sparkles aria-hidden size={20} /><strong>{copy.causesTitle}</strong></div>
-      <div className="possible-causes-panel">
-        <p className="possible-causes-caption">{copy.causesNote}</p>
-        <div className="possible-causes-head"><span>{copy.causesName}</span><span>{copy.causesChance}</span></div>
-        <ul aria-label={copy.causesTitle} className="possible-causes-table" tabIndex={0}>
-          {causes.map(({ name, chance }) => (
-            <li className="possible-cause-row" key={name}>
-              <div className="possible-cause-copy">
-                <strong>{name}</strong>
-                <div className="possible-cause-bar"><motion.span animate={{ width: `${chance}%` }} initial={{ width: 0 }} transition={{ duration: 0.6, ease: 'easeOut' }} /></div>
-              </div>
-              <b>{chance}%</b>
-            </li>
-          ))}
-        </ul>
-      </div>
     </>
   );
 }
