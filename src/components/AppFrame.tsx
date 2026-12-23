@@ -14,6 +14,29 @@ export function Brand() {
   );
 }
 
+type MainNavProps = { page: Page; lite?: boolean; copy: Copy; className?: string };
+
+/** The links between the main pages. On phones they sit at the bottom, near the thumb. */
+export function MainNav({ page, lite = false, copy, className = '' }: MainNavProps) {
+  const links = [
+    { id: 'home', href: '#top', label: copy.home, Icon: Home, active: false },
+    { id: 'chat', href: lite ? '#low-resources' : '#chat', label: 'Chat', Icon: MessageCircle, active: page === 'chat' || page === 'lite' },
+    { id: 'first-aid', href: '#first-aid', label: copy.firstAid, Icon: Cross, active: page === 'first-aid' },
+    { id: 'health', href: '#dashboard', label: copy.dashboard, Icon: HeartPulse, active: page === 'health' },
+  ];
+
+  return (
+    <nav aria-label="Main" className={`frame-nav ${className}`.trim()}>
+      {links.map(({ id, href, label, Icon, active }) => (
+        <a aria-current={active ? 'page' : undefined} href={href} key={id}>
+          <Icon aria-hidden size={20} />
+          <span>{label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 type AppFrameProps = {
   page: Page;
   lite: boolean;
@@ -24,28 +47,15 @@ type AppFrameProps = {
   children: ReactNode;
 };
 
-/** Header and navigation around every page except the landing page. On phones the links sit at the bottom, near the thumb. */
+/** Header and navigation around every page except the landing page and the full chat. */
 export function AppFrame({ page, lite, copy, user, onSignIn, tools, children }: AppFrameProps) {
   const online = useOnline();
-  const links = [
-    { id: 'home', href: '#top', label: copy.home, Icon: Home, active: false },
-    { id: 'chat', href: lite ? '#low-resources' : '#chat', label: 'Chat', Icon: MessageCircle, active: page === 'chat' || page === 'lite' },
-    { id: 'first-aid', href: '#first-aid', label: copy.firstAid, Icon: Cross, active: page === 'first-aid' },
-    { id: 'health', href: '#dashboard', label: copy.dashboard, Icon: HeartPulse, active: page === 'health' },
-  ];
 
   return (
     <div className={`frame frame-${page}`}>
       <header className="frame-head">
         <Brand />
-        <nav aria-label="Main" className="frame-nav">
-          {links.map(({ id, href, label, Icon, active }) => (
-            <a aria-current={active ? 'page' : undefined} href={href} key={id}>
-              <Icon aria-hidden size={20} />
-              <span>{label}</span>
-            </a>
-          ))}
-        </nav>
+        <MainNav copy={copy} lite={lite} page={page} />
         <div className="frame-tools">
           {tools}
           {user ? (
