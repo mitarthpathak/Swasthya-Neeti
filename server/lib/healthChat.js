@@ -5,8 +5,8 @@ import { streamCompletion } from './llm.js';
 
 /**
  * The model writes its reply, then this marker, then a line of JSON with the
- * urgency and suggested answers. One request instead of two: half the cost, and
- * the suggestions arrive with the reply.
+ * urgency, suggested answers and possible causes. One request instead of two:
+ * half the cost, and they arrive with the reply.
  */
 export const META_MARKER = '[[META]]';
 
@@ -52,10 +52,20 @@ function parseMeta(raw) {
         .filter((item) => typeof item === 'string' && item.trim())
         .map((item) => item.trim().slice(0, 80))
         .slice(0, 3),
+      causes: readCauses(meta.causes),
     };
   } catch {
-    return { urgency: 'none', suggestions: [] };
+    return { urgency: 'none', suggestions: [], causes: [] };
   }
+}
+
+/** The AI's own rough estimates, most likely first. Never 100%: this is not a diagnosis. */
+function readCauses(value) {
+  return (Array.isArray(value) ? value : [])
+    .filter((cause) => typeof cause?.name === 'string' && cause.name.trim() && Number.isFinite(cause.chance) && cause.chance > 0)
+    .map((cause) => ({ name: cause.name.trim().slice(0, 60), chance: Math.min(95, Math.max(1, Math.round(cause.chance))) }))
+    .sort((a, b) => b.chance - a.chance)
+    .slice(0, 5);
 }
 
 function systemPrompt({ language, triage, user }) {
@@ -65,7 +75,7 @@ function systemPrompt({ language, triage, user }) {
     'Style: short sentences and everyday words. At most about 120 words. Use a short bulleted list when giving steps. No headings, no tables.',
     'If you need more information, ask one simple question at a time: how long, how bad, age, pregnancy, other illness.',
     'Give practical home care when it is safe: rest, fluids, ORS for loose motions, when to go to the nearest health centre (PHC) or ask the ASHA worker.',
-    'You are not a doctor. Never state a diagnosis as certain, never give prescription medicine names or doses, never give percentages for illnesses, and never tell anyone to stop a medicine a doctor gave.',
+    'You are not a doctor. Never state a diagnosis as certain, never give prescription medicine names or doses, never give percentages for illnesses in the reply, and never tell anyone to stop a medicine a doctor gave.',
     'Do not recommend unproven remedies. If someone mentions a harmful practice (cutting a snakebite, putting toothpaste on burns, stopping fluids in diarrhoea), gently correct it.',
     `Danger signs need action first: tell the person to call ${HELPLINES.emergency} or ${HELPLINES.ambulance}, then what to do while waiting.`,
     `Helplines you may give: ${HELPLINES.emergency} (any emergency), ${HELPLINES.ambulance} (ambulance), ${HELPLINES.healthAdvice} (health advice, in most states), ${HELPLINES.mentalHealth} (Tele-MANAS, mental health, free, 24 hours). Never give any other phone number.`,
@@ -85,15 +95,16 @@ function systemPrompt({ language, triage, user }) {
     if (guide) lines.push(`Reviewed first aid for "${guide.title}". Follow it and do not contradict it. Do: ${guide.steps.join(' ')} Avoid: ${guide.avoid.join(' ')}`);
   }
   lines.push(
-    `After the reply, on a new line, write ${META_MARKER} followed by one line of JSON: {"urgency":"emergency|urgent|routine","suggestions":["...","...","..."]}. ` +
-      'Suggestions are 3 short things the person might tap to answer you next, 2 to 8 words each, written as the person speaking, in the same language as the reply. Never mention this JSON.',
+    `After the reply, on a new line, write ${META_MARKER} followed by one line of JSON: {"urgency":"emergency|urgent|routine","suggestions":["...","...","..."],"causes":[{"name":"...","chance":40}]}. ` +
+      'Suggestions are 3 short things the person might tap to answer you next, 2 to 8 words each, written as the person speaking, in the same language as the reply. ' +
+      'Causes are up to 5 possible reasons for the symptoms in this chat, in everyday words and the same language, each with your honest rough estimate of how likely it is from 1 to 95. Use low numbers when little is known, and [] when no symptoms were described. Never mention this JSON.',
   );
   return lines.join('\n');
 }
 
 /**
  * Answer a health question.
- * @returns {AsyncGenerator<{ type: 'text', text: string } | { type: 'done', reply: string, model: string, urgency: string, suggestions: string[] }>}
+ * @returns {AsyncGenerator<{ type: 'text', text: string } | { type: 'done', reply: string, model: string, urgency: string, suggestions: string[], causes: { name: string, chance: number }[] }>}
  */
 export async function* answerHealthQuestion({ message, history, language, user, signal }) {
   const triage = assessMessage(message);
@@ -115,11 +126,11 @@ export async function* answerHealthQuestion({ message, history, language, user, 
     }
   }
 
-  const { rest, urgency, suggestions } = splitter.finish();
+  const { rest, urgency, suggestions, causes } = splitter.finish();
   if (rest) {
     reply += rest;
     yield { type: 'text', text: rest };
   }
   // The AI may raise the urgency found by the rules but never lower it.
-  yield { type: 'done', reply: reply.trim(), model, urgency: maxUrgency(triage.level, urgency), suggestions };
+  yield { type: 'done', reply: reply.trim(), model, urgency: maxUrgency(triage.level, urgency), suggestions, causes };
 }

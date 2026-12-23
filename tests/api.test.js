@@ -168,6 +168,7 @@ describe('chat', () => {
     const { messages } = (await agent.get(`/api/chat/conversations/${conversationId}`)).body;
     expect(messages.map((message) => message.role)).toEqual(['user', 'assistant', 'user', 'assistant']);
 
+    expect(messages.at(-1).causes[0]).toEqual({ name: 'Common cold', chance: 55 });
     expect((await agent.delete(`/api/chat/conversations/${conversationId}`)).body.deletedCount).toBe(4);
     expect((await agent.get(`/api/chat/conversations/${conversationId}`)).status).toBe(404);
   });

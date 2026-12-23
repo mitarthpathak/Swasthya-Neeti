@@ -15,7 +15,7 @@ function guessLanguage(lite: boolean) {
 export function useSettings(page: Page) {
   // The simple version stays on across first aid and records until the full chat or home page is opened.
   const [liteOn, setLiteOn] = useStored('sn.lite', false);
-  const lite = page === 'lite' || (liteOn && page !== 'chat' && page !== 'home');
+  const lite = page === 'lite' || (liteOn && page !== 'chat' && page !== 'about-chat' && page !== 'home');
   useEffect(() => setLiteOn(lite), [lite, setLiteOn]);
 
   const [chosen, setLanguage] = useStored<string | null>('sn.language', null);

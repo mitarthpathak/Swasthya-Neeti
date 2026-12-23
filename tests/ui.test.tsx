@@ -9,8 +9,8 @@ type Reply = { status?: number; body: unknown } | string;
 let routes: Record<string, Reply | (() => Reply | Promise<Reply>)>;
 const calls: { url: string; init?: RequestInit }[] = [];
 const asha = { id: 'u1', username: 'Asha', email: 'asha@example.com', age: '34', gender: 'Female', phone: '' };
-const answer = (text: string, urgency = 'routine') =>
-  `${JSON.stringify({ text })}\n${JSON.stringify({ done: { conversationId: 'c1', urgency, suggestions: ['Since yesterday'], saved: false } })}\n`;
+const answer = (text: string, urgency = 'routine', causes: unknown[] = []) =>
+  `${JSON.stringify({ text })}\n${JSON.stringify({ done: { conversationId: 'c1', urgency, suggestions: ['Since yesterday'], causes, saved: false } })}\n`;
 
 beforeEach(() => {
   localStorage.clear();
@@ -40,7 +40,7 @@ const open = (hash: string) => {
   window.location.hash = hash;
   return render(<App />);
 };
-const box = () => screen.findByPlaceholderText('Type your health question…');
+const box = () => screen.findByPlaceholderText('Type your health question here...');
 
 describe('chat', () => {
   it('answers a guest without asking them to sign in', async () => {
@@ -84,12 +84,25 @@ describe('chat', () => {
     expect(await screen.findByText('The assistant is busy.')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Here you go.')).toBeTruthy();
-    expect(document.querySelectorAll('.bubble-user')).toHaveLength(1);
+    expect(document.querySelectorAll('.chat-bubble.user')).toHaveLength(1);
+  });
+
+  it("shows the assistant's own estimates as possible causes, and a health tip when it gave none", async () => {
+    routes['POST /api/chat'] = answer('Rest well.', 'routine', [{ name: 'Common cold', chance: 55 }]);
+    open('#chat');
+    await box();
+    expect(screen.getByText('Health Tip')).toBeTruthy();
+    expect(screen.queryByText('Possible Causes')).toBeNull();
+    await userEvent.type(await box(), 'cold and cough{Enter}');
+    expect(await screen.findByText('Possible Causes')).toBeTruthy();
+    expect(screen.getByText('55%')).toBeTruthy();
+    expect(screen.getByText(/Not a diagnosis/)).toBeTruthy();
   });
 
   it('switches the whole screen to Hindi and remembers it', async () => {
     open('#chat');
-    await userEvent.selectOptions(await screen.findByLabelText('Language'), 'Hindi');
+    await userEvent.click(await screen.findByRole('button', { name: 'Chat Language: English' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'हिन्दी' }));
     expect(await screen.findByPlaceholderText('अपना सवाल लिखें…')).toBeTruthy();
     expect(document.documentElement.lang).toBe('hi');
     cleanup();

@@ -18,17 +18,22 @@ describe('ReplySplitter', () => {
   it('hides the JSON however the text is cut up', () => {
     const text = 'Drink water [1] [[note]].\n[[META]]{"urgency":"urgent","suggestions":["Yes","No","Since today"]}';
     for (let size = 1; size <= text.length; size += 1) {
-      expect(run(text, size)).toEqual({ visible: 'Drink water [1] [[note]].\n', urgency: 'urgent', suggestions: ['Yes', 'No', 'Since today'] });
+      expect(run(text, size)).toEqual({ visible: 'Drink water [1] [[note]].\n', urgency: 'urgent', suggestions: ['Yes', 'No', 'Since today'], causes: [] });
     }
   });
 
   it('keeps the whole reply when the model forgets the marker', () => {
-    expect(run('Rest well [[ME', 3)).toEqual({ visible: 'Rest well [[ME', urgency: 'none', suggestions: [] });
+    expect(run('Rest well [[ME', 3)).toEqual({ visible: 'Rest well [[ME', urgency: 'none', suggestions: [], causes: [] });
   });
 
   it('survives broken or hostile JSON', () => {
-    expect(run('Hi[[META]]{"urgency":', 4)).toEqual({ visible: 'Hi', urgency: 'none', suggestions: [] });
-    expect(run('Hi[[META]]{"urgency":"relax","suggestions":[1,"",{"a":1},"ok"]}', 4)).toEqual({ visible: 'Hi', urgency: 'none', suggestions: ['ok'] });
+    expect(run('Hi[[META]]{"urgency":', 4)).toEqual({ visible: 'Hi', urgency: 'none', suggestions: [], causes: [] });
+    expect(run('Hi[[META]]{"urgency":"relax","suggestions":[1,"",{"a":1},"ok"]}', 4)).toEqual({ visible: 'Hi', urgency: 'none', suggestions: ['ok'], causes: [] });
+  });
+
+  it('keeps only sensible possible causes, most likely first and never certain', () => {
+    const meta = { causes: [{ name: ' Flu ', chance: 20.4 }, { name: 'Cold', chance: 100 }, { name: '', chance: 5 }, { name: 'X', chance: '50' }, { name: 'Y', chance: -3 }, null] };
+    expect(run(`Hi[[META]]${JSON.stringify(meta)}`, 5).causes).toEqual([{ name: 'Cold', chance: 95 }, { name: 'Flu', chance: 20 }]);
   });
 });
 

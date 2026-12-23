@@ -81,7 +81,7 @@ tests/      Vitest
 docs/archive/ Early planning notes
 ```
 
-How a question is answered: the phone checks it for danger signs and shows a warning at once. The server checks it again, adds the matching first aid steps to the AI's instructions, and streams the answer back. If Gemini fails, Groq is tried. The most serious result from the rules or the AI wins, so the AI can raise a warning but never remove one.
+How a question is answered: the phone checks it for danger signs and shows a warning at once. The server checks it again, adds the matching first aid steps to the AI's instructions, and streams the answer back. If Gemini fails, Groq is tried. The most serious result from the rules or the AI wins, so the AI can raise a warning but never remove one. With its answer the AI also sends rough estimates for the "Possible Causes" card, which is marked as an estimate and not a diagnosis.
 
 Security in short: sessions are HttpOnly cookies stored hashed, passwords use scrypt, every record query is limited to its owner, sign-in and AI calls are rate limited, and nothing private is saved by the offline cache.
 

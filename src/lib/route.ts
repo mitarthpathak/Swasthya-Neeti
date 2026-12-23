@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
 
-export type Page = 'home' | 'chat' | 'lite' | 'first-aid' | 'health' | 'privacy';
+export type Page = 'home' | 'about-chat' | 'chat' | 'lite' | 'first-aid' | 'health' | 'privacy';
 export type Route = { page: Page; detail: string };
 
-// Older links (#chat-page, #chatpage, #dashboard) keep working.
+// #chat-page introduces the chat; #chat, and the older #chatpage, is the chat itself.
 const PAGES: Record<string, Page> = {
   chat: 'chat',
-  'chat-page': 'chat',
+  'chat-page': 'about-chat',
   chatpage: 'chat',
   'low-resources': 'lite',
   'first-aid': 'first-aid',

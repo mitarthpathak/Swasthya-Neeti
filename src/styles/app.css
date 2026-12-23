@@ -25,7 +25,7 @@
 .legal p + p { margin-top: 0.6rem; }
 
 /* Chat */
-.frame-chat, .frame-lite { height: 100dvh; }
+.frame-lite { height: 100dvh; }
 .chat { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); }
 .chat-side { display: flex; min-height: 0; flex-direction: column; gap: 1rem; padding: 1rem; border-right: 1px solid var(--line); overflow-y: auto; }
 .chat-side-history { flex: 1; min-height: 6rem; }
@@ -213,8 +213,8 @@
 }
 /* Keyboard open on a small phone: give the room to the conversation. */
 @media (max-height: 30rem) and (max-width: 60rem) {
-  .frame-chat, .frame-lite { padding-bottom: 0; }
-  .frame-chat .frame-nav, .frame-lite .frame-nav, .frame-chat .chat-bar, .frame-lite .chat-bar { display: none; }
+  .frame-lite { padding-bottom: 0; }
+  .frame-lite .frame-nav, .frame-lite .chat-bar { display: none; }
 }
 @media print {
   .frame-head, .frame-nav, .call-row, .chip, .text-button { display: none !important; }

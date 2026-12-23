@@ -14,6 +14,8 @@ export type AuthMode = 'signin' | 'signup';
 
 export type Conversation = { conversationId: string; preview: string; language: string; updatedAt: string };
 
+export type Cause = { name: string; chance: number };
+
 export type SavedMessage = {
   id: string;
   role: 'user' | 'assistant';
@@ -21,6 +23,7 @@ export type SavedMessage = {
   language: string;
   createdAt: string;
   urgency: Urgency;
+  causes?: Cause[];
 };
 
 export type Reminder = {

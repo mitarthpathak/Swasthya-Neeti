@@ -28,7 +28,10 @@ const chunk = (content) => `data: ${JSON.stringify({ choices: [{ delta: { conten
 
 function chatText(messages) {
   const emergency = messages[0].content.includes('possible EMERGENCY');
-  const meta = { urgency: emergency ? 'emergency' : 'routine', suggestions: ['Since yesterday', 'About 3 days', 'More than a week'] };
+  const causes = emergency
+    ? [{ name: 'Heart problem', chance: 60 }, { name: 'Severe acidity', chance: 20 }, { name: 'Muscle strain', chance: 10 }]
+    : [{ name: 'Common cold', chance: 55 }, { name: 'Viral fever', chance: 30 }, { name: 'Flu', chance: 20 }, { name: 'Dehydration', chance: 10 }];
+  const meta = { urgency: emergency ? 'emergency' : 'routine', suggestions: ['Since yesterday', 'About 3 days', 'More than a week'], causes };
   return `${emergency ? REPLIES.emergency : REPLIES.usual}\n[[META]]${JSON.stringify(meta)}`;
 }
 

@@ -27,7 +27,7 @@ async function saveExchange({ user, conversationId, language, message, answer })
   await ChatMessage.insertMany([
     // Distinct timestamps keep the question above its answer when the chat is reopened.
     { ...shared, id: randomUUID(), role: 'user', content: message, createdAt: new Date(now) },
-    { ...shared, id: randomUUID(), role: 'assistant', content: answer.reply, model: answer.model, metadata: { urgency: answer.urgency }, createdAt: new Date(now + 1) },
+    { ...shared, id: randomUUID(), role: 'assistant', content: answer.reply, model: answer.model, metadata: { urgency: answer.urgency, causes: answer.causes }, createdAt: new Date(now + 1) },
   ]);
 }
 
@@ -61,7 +61,7 @@ router.post('/chat', rateLimit({ name: 'chat', max: 60, minutes: 10 }), async (r
           (error) => (console.error('[chat] could not save:', error.message), false),
         );
       }
-      send({ done: { conversationId, urgency: event.urgency, suggestions: event.suggestions, saved } });
+      send({ done: { conversationId, urgency: event.urgency, suggestions: event.suggestions, causes: event.causes, saved } });
     }
   } catch (error) {
     if (hangUp.signal.aborted) return;
@@ -90,7 +90,7 @@ router.get('/chat/conversations/:id', requireDatabase, requireUser, async (req, 
   if (!messages.length) throw new HttpError(404, 'This chat was not found.');
   res.json({
     success: true,
-    messages: messages.map(({ id, role, content, language, createdAt, metadata }) => ({ id, role, content, language, createdAt, urgency: metadata?.urgency ?? 'none' })),
+    messages: messages.map(({ id, role, content, language, createdAt, metadata }) => ({ id, role, content, language, createdAt, urgency: metadata?.urgency ?? 'none', causes: metadata?.causes ?? [] })),
   });
 });
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { assessMessage, maxUrgency } from '../../shared/triage.js';
 import { api, askQuestion } from '../lib/api';
-import type { Conversation, Urgency, User } from '../types';
+import type { Cause, Conversation, Urgency, User } from '../types';
 
 export type Message = {
   id: string;
@@ -29,13 +29,13 @@ export function warningFor(question: string, serverUrgency: Urgency = 'none'): W
   return { level: highest, guide: matches[0]?.guide ?? null };
 }
 
-type Kept = { userId?: string; messages: Message[]; conversationId: string | null; suggestions: string[]; warning: Warning | null };
+type Kept = { userId?: string; messages: Message[]; conversationId: string | null; suggestions: string[]; causes: Cause[]; warning: Warning | null };
 
 /** The open chat, in memory only, so looking at first aid and coming back does not lose it. */
 let kept: Kept | null = null;
 
 function takeKept(userId?: string): Kept {
-  if (!kept || (kept.userId && kept.userId !== userId)) return { messages: [], conversationId: null, suggestions: [], warning: null };
+  if (!kept || (kept.userId && kept.userId !== userId)) return { messages: [], conversationId: null, suggestions: [], causes: [], warning: null };
   const messages = kept.messages.map((message) => (message.status === 'streaming' ? { ...message, status: 'failed' as const, content: 'The answer was cut off.' } : message));
   return { ...kept, messages };
 }
@@ -46,6 +46,7 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
   const [messages, setMessages] = useState(initial.messages);
   const [conversationId, setConversationId] = useState(initial.conversationId);
   const [suggestions, setSuggestions] = useState(initial.suggestions);
+  const [causes, setCauses] = useState(initial.causes);
   const [warning, setWarning] = useState(initial.warning);
   const [isBusy, setIsBusy] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -53,8 +54,8 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
   const requestRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    kept = { userId, messages, conversationId, suggestions, warning };
-  }, [userId, messages, conversationId, suggestions, warning]);
+    kept = { userId, messages, conversationId, suggestions, causes, warning };
+  }, [userId, messages, conversationId, suggestions, causes, warning]);
 
   const refreshConversations = useCallback(async () => {
     if (!userId) return setConversations([]);
@@ -72,6 +73,7 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
     setMessages([]);
     setConversationId(null);
     setSuggestions([]);
+    setCauses([]);
     setWarning(null);
     setIsBusy(false);
   }, []);
@@ -116,6 +118,7 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
       updateReply(() => ({ status: 'done' }));
       setConversationId(result.conversationId);
       setSuggestions(result.suggestions);
+      setCauses(result.causes ?? []);
       setWarning((current) => warningFor(question, result.urgency) ?? current);
       if (result.saved) void refreshConversations();
     } catch (error) {
@@ -146,6 +149,7 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
       if (controller.signal.aborted) return;
       setMessages(saved.map(({ id: messageId, role, content, createdAt }) => ({ id: messageId, role, content, createdAt, status: 'done' })));
       setConversationId(id);
+      setCauses(saved.at(-1)?.causes ?? []);
       if (saved.length) onLanguage(saved.at(-1)!.language);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -164,5 +168,5 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
     }
   };
 
-  return { messages, suggestions, warning, isBusy, conversations, historyError, send, retry, reset, open, remove };
+  return { messages, suggestions, causes, warning, isBusy, conversations, historyError, send, retry, reset, open, remove };
 }

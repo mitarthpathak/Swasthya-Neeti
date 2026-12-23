@@ -43,7 +43,7 @@ describe('small helpers', () => {
   });
   it('keeps old links working', () => {
     expect(parseHash('#chatpage').page).toBe('chat');
-    expect(parseHash('#chat-page').page).toBe('chat');
+    expect(parseHash('#chat-page').page).toBe('about-chat');
     expect(parseHash('#low-resources').page).toBe('lite');
     expect(parseHash('#first-aid/burns')).toEqual({ page: 'first-aid', detail: 'burns' });
     expect(parseHash('#constructor').page).toBe('home');

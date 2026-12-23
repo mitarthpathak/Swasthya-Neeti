@@ -8,12 +8,14 @@ import { useSettings } from './lib/settings';
 import type { AuthMode, User } from './types';
 
 const Home = lazy(() => import('./pages/Home'));
+const AboutChat = lazy(() => import('./pages/AboutChat'));
 const Chat = lazy(() => import('./pages/Chat'));
+const LiteChat = lazy(() => import('./pages/LiteChat'));
 const FirstAid = lazy(() => import('./pages/FirstAid'));
 const Health = lazy(() => import('./pages/Health'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 
-const TITLES = { home: 'Swasthya-Neeti', chat: 'Chat', lite: 'Chat', 'first-aid': 'First aid', health: 'My health', privacy: 'Privacy and terms' };
+const TITLES = { home: 'Swasthya-Neeti', 'about-chat': 'About the chat', chat: 'Chat', lite: 'Chat', 'first-aid': 'First aid', health: 'My health', privacy: 'Privacy and terms' };
 
 export default function App() {
   const { page, detail } = parseHash(useHash());
@@ -40,7 +42,7 @@ export default function App() {
   // Before the first paint, so the simple version never fetches the web fonts.
   useLayoutEffect(() => {
     const root = document.documentElement;
-    root.dataset.theme = settings.dark && page !== 'home' ? 'dark' : 'light'; // The landing page is drawn for light only.
+    root.dataset.theme = settings.dark && page !== 'home' && page !== 'about-chat' ? 'dark' : 'light'; // These two are drawn for light only.
     root.dataset.lite = String(settings.lite);
     root.style.fontSize = `${settings.scale * 100}%`;
     root.lang = page === 'chat' || page === 'lite' ? languageCode(settings.language) : 'en';
@@ -68,7 +70,9 @@ export default function App() {
     <ErrorBoundary key={page === 'lite' ? 'chat' : page}>
       <Suspense fallback={<p className="page-loading" role="status">Loading…</p>}>
         {page === 'home' && <Home onAuth={setAuthMode} onLanguage={settings.setLanguage} user={user} />}
-        {(page === 'chat' || page === 'lite') && <Chat {...shared} conversationId={detail} lite={page === 'lite'} />}
+        {page === 'about-chat' && <AboutChat />}
+        {page === 'chat' && <Chat {...shared} conversationId={detail} onSignUp={signUp} />}
+        {page === 'lite' && <LiteChat {...shared} conversationId={detail} />}
         {page === 'first-aid' && <FirstAid {...shared} topic={detail} />}
         {page === 'privacy' && <Privacy {...shared} />}
         {page === 'health' && (isChecking ? <p className="page-loading" role="status">Loading…</p> : <Health {...shared} onSignOut={signOut} onSignUp={signUp} onUser={setUser} tab={detail} />)}

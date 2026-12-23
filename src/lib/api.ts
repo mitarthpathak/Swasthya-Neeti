@@ -3,7 +3,7 @@
  * is set. The session is an HttpOnly cookie, so no token is ever in reach of
  * page scripts.
  */
-import type { Conversation, HealthAlert, Reminder, Report, SavedMessage, Stats, Urgency, User, Vital } from '../types';
+import type { Cause, Conversation, HealthAlert, Reminder, Report, SavedMessage, Stats, Urgency, User, Vital } from '../types';
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 const OFFLINE_MESSAGE = 'No internet connection. Please try again when you are back online.';
@@ -92,7 +92,7 @@ export const api = {
   },
 };
 
-export type ChatResult = { conversationId: string; urgency: Urgency; suggestions: string[]; saved: boolean };
+export type ChatResult = { conversationId: string; urgency: Urgency; suggestions: string[]; causes?: Cause[]; saved: boolean };
 type ChatEvent = { text?: string; done?: ChatResult; error?: string };
 
 /** Ask a question. `onText` runs for each piece of the reply as it arrives. */
