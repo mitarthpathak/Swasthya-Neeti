@@ -29,7 +29,10 @@ export function useSpeech() {
       const utterance = new SpeechSynthesisUtterance(speakable(text));
       utterance.lang = `${languageCode}-IN`;
       const voices = speechSynthesis.getVoices();
-      utterance.voice = voices.find((voice) => voice.lang.replace('_', '-') === utterance.lang) ?? voices.find((voice) => voice.lang.startsWith(languageCode)) ?? null;
+      utterance.voice =
+        voices.find((voice) => voice.lang.replace('_', '-') === utterance.lang) ??
+        voices.find((voice) => voice.lang.startsWith(languageCode)) ??
+        null;
       utterance.rate = 0.95;
       const finish = () => setSpeakingId((current) => (current === id ? null : current));
       utterance.onend = finish;

@@ -20,8 +20,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
         <h1>This page did not open</h1>
         <p>Check your internet and try again. In an emergency, call now.</p>
         <p className="crash-actions">
-          <a className="button button-danger" href={`tel:${HELPLINES.emergency}`}>Call {HELPLINES.emergency}</a>
-          <button className="button button-plain" onClick={() => window.location.reload()} type="button">Try again</button>
+          <a className="button button-danger" href={`tel:${HELPLINES.emergency}`}>
+            Call {HELPLINES.emergency}
+          </a>
+          <button className="button button-plain" onClick={() => window.location.reload()} type="button">
+            Try again
+          </button>
         </p>
       </main>
     );

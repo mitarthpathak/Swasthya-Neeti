@@ -104,8 +104,19 @@ Security in short: sessions are HttpOnly cookies stored hashed, passwords use sc
 | `npm run dev` | Website and API with live reload |
 | `npm run demo` | The same, with no keys |
 | `npm test` | All tests |
-| `npm run check` | Types, tests and build. CI runs this too |
+| `npm run format` | Fix the formatting |
+| `npm run check` | Formatting, lint, types, tests and build. CI runs this too |
 
 **Changing medical text or danger-sign rules:** ask a clinician to review it, update English and Hindi together, and run the tests. They check that both languages have the same steps and numbers.
 
 **Changing translations:** edit `src/i18n/<code>.ts`. A native speaker should check them.
+
+## Contributing
+
+Pick a [good first issue](https://github.com/mitarthpathak/Swasthya-Neeti/labels/good%20first%20issue) and read [CONTRIBUTING.md](CONTRIBUTING.md). The [developer guide](docs/development.md) explains the code. Clinicians and native speakers can help without coding: [report a problem in the text](https://github.com/mitarthpathak/Swasthya-Neeti/issues/new?template=medical_text.yml).
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Report security problems [privately](SECURITY.md).
+
+## License
+
+[ISC License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for the fonts.

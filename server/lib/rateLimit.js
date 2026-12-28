@@ -18,7 +18,11 @@ function countInMemory(key, expiresAt) {
 async function countHit(key, expiresAt) {
   try {
     if (await connectToDatabase()) {
-      const row = await RateLimit.findByIdAndUpdate(key, { $inc: { count: 1 }, $setOnInsert: { expiresAt } }, { upsert: true, returnDocument: 'after' }).lean();
+      const row = await RateLimit.findByIdAndUpdate(
+        key,
+        { $inc: { count: 1 }, $setOnInsert: { expiresAt } },
+        { upsert: true, returnDocument: 'after' },
+      ).lean();
       return row.count;
     }
   } catch (error) {
@@ -35,7 +39,10 @@ export function rateLimit({ name, max, minutes, by = (req) => (req.user ? `user:
   const windowMs = minutes * 60_000;
   return async (req, res, next) => {
     const slot = Math.floor(Date.now() / windowMs);
-    const key = crypto.createHash('sha256').update(`${name}|${by(req)}|${slot}`).digest('hex');
+    const key = crypto
+      .createHash('sha256')
+      .update(`${name}|${by(req)}|${slot}`)
+      .digest('hex');
     const expiresAt = new Date((slot + 1) * windowMs);
     if ((await countHit(key, expiresAt)) > max) {
       res.set('Retry-After', String(Math.ceil((expiresAt.getTime() - Date.now()) / 1000)));

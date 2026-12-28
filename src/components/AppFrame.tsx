@@ -20,7 +20,13 @@ type MainNavProps = { page: Page; lite?: boolean; copy: Copy; className?: string
 export function MainNav({ page, lite = false, copy, className = '' }: MainNavProps) {
   const links = [
     { id: 'home', href: '#top', label: copy.home, Icon: Home, active: false },
-    { id: 'chat', href: lite ? '#low-resources' : '#chat', label: 'Chat', Icon: MessageCircle, active: page === 'chat' || page === 'lite' },
+    {
+      id: 'chat',
+      href: lite ? '#low-resources' : '#chat',
+      label: 'Chat',
+      Icon: MessageCircle,
+      active: page === 'chat' || page === 'lite',
+    },
     { id: 'first-aid', href: '#first-aid', label: copy.firstAid, Icon: Cross, active: page === 'first-aid' },
     { id: 'health', href: '#dashboard', label: copy.dashboard, Icon: HeartPulse, active: page === 'health' },
   ];
@@ -59,7 +65,9 @@ export function AppFrame({ page, lite, copy, user, onSignIn, tools, children }: 
         <div className="frame-tools">
           {tools}
           {user ? (
-            <a aria-label={`${copy.dashboard}: ${user.username}`} className="avatar" href="#dashboard/account">{user.username.slice(0, 1).toUpperCase()}</a>
+            <a aria-label={`${copy.dashboard}: ${user.username}`} className="avatar" href="#dashboard/account">
+              {user.username.slice(0, 1).toUpperCase()}
+            </a>
           ) : (
             <button className="button button-small" onClick={onSignIn} type="button">
               <LogIn aria-hidden size={16} />

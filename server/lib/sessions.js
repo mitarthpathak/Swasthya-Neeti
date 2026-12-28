@@ -54,7 +54,8 @@ export async function loadUser(req, _res, next) {
 }
 
 export function requireUser(req, _res, next) {
-  if (req.sessionLookupFailed) throw new HttpError(503, 'We could not reach our storage. Please try again in a minute.');
+  if (req.sessionLookupFailed)
+    throw new HttpError(503, 'We could not reach our storage. Please try again in a minute.');
   if (!req.user) throw new HttpError(401, 'Please sign in to continue.');
   next();
 }

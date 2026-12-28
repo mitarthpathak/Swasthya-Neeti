@@ -16,5 +16,6 @@ function format(value: string | Date, options: Intl.DateTimeFormatOptions) {
 }
 
 export const formatDate = (value: string | Date) => format(value, { day: 'numeric', month: 'short', year: 'numeric' });
-export const formatDateTime = (value: string | Date) => format(value, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+export const formatDateTime = (value: string | Date) =>
+  format(value, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 export const formatTime = (value: string | Date) => format(value, { hour: 'numeric', minute: '2-digit' });

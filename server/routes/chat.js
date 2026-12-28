@@ -27,7 +27,15 @@ async function saveExchange({ user, conversationId, language, message, answer })
   await ChatMessage.insertMany([
     // Distinct timestamps keep the question above its answer when the chat is reopened.
     { ...shared, id: randomUUID(), role: 'user', content: message, createdAt: new Date(now) },
-    { ...shared, id: randomUUID(), role: 'assistant', content: answer.reply, model: answer.model, metadata: { urgency: answer.urgency, causes: answer.causes }, createdAt: new Date(now + 1) },
+    {
+      ...shared,
+      id: randomUUID(),
+      role: 'assistant',
+      content: answer.reply,
+      model: answer.model,
+      metadata: { urgency: answer.urgency, causes: answer.causes },
+      createdAt: new Date(now + 1),
+    },
   ]);
 }
 
@@ -47,7 +55,11 @@ function explain(error) {
 router.post('/chat', rateLimit({ name: 'chat', max: 60, minutes: 10 }), async (req, res) => {
   const message = text(req.body?.message, MAX_MESSAGE);
   if (!message) throw new HttpError(400, 'Please type or say your question first.');
-  if (!isAiConfigured()) throw new HttpError(503, 'The assistant is not set up on this server yet. The first aid guide still works. In an emergency, call 112.');
+  if (!isAiConfigured())
+    throw new HttpError(
+      503,
+      'The assistant is not set up on this server yet. The first aid guide still works. In an emergency, call 112.',
+    );
 
   const language = normalizeLanguageName(req.body?.language);
   const conversationId = text(req.body?.conversationId, 64) || randomUUID();
@@ -55,12 +67,24 @@ router.post('/chat', rateLimit({ name: 'chat', max: 60, minutes: 10 }), async (r
   res.on('close', () => hangUp.abort());
 
   const send = (event) => {
-    if (!res.headersSent) res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    if (!res.headersSent)
+      res.set({
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Accel-Buffering': 'no',
+      });
     res.write(`${JSON.stringify(event)}\n`);
   };
 
   try {
-    const events = answerHealthQuestion({ message, history: readHistory(req.body?.history), earlierCauses: req.body?.causes, language, user: req.user, signal: hangUp.signal });
+    const events = answerHealthQuestion({
+      message,
+      history: readHistory(req.body?.history),
+      earlierCauses: req.body?.causes,
+      language,
+      user: req.user,
+      signal: hangUp.signal,
+    });
     for await (const event of events) {
       if (event.type === 'text') {
         send({ text: event.text });
@@ -73,7 +97,9 @@ router.post('/chat', rateLimit({ name: 'chat', max: 60, minutes: 10 }), async (r
           (error) => (console.error('[chat] could not save:', error.message), false),
         );
       }
-      send({ done: { conversationId, urgency: event.urgency, suggestions: event.suggestions, causes: event.causes, saved } });
+      send({
+        done: { conversationId, urgency: event.urgency, suggestions: event.suggestions, causes: event.causes, saved },
+      });
     }
   } catch (error) {
     if (hangUp.signal.aborted) return;
@@ -89,20 +115,45 @@ router.get('/chat/conversations', requireDatabase, requireUser, async (req, res)
   const conversations = await ChatMessage.aggregate([
     { $match: { userEmail: req.user.email, role: 'user' } },
     { $sort: { createdAt: 1 } },
-    { $group: { _id: '$conversationId', preview: { $first: '$content' }, language: { $last: '$language' }, updatedAt: { $last: '$createdAt' } } },
+    {
+      $group: {
+        _id: '$conversationId',
+        preview: { $first: '$content' },
+        language: { $last: '$language' },
+        updatedAt: { $last: '$createdAt' },
+      },
+    },
     { $sort: { updatedAt: -1 } },
     { $limit: 50 },
-    { $project: { _id: 0, conversationId: '$_id', preview: { $substrCP: ['$preview', 0, 140] }, language: 1, updatedAt: 1 } },
+    {
+      $project: {
+        _id: 0,
+        conversationId: '$_id',
+        preview: { $substrCP: ['$preview', 0, 140] },
+        language: 1,
+        updatedAt: 1,
+      },
+    },
   ]);
   res.json({ success: true, conversations });
 });
 
 router.get('/chat/conversations/:id', requireDatabase, requireUser, async (req, res) => {
-  const messages = await ChatMessage.find({ userEmail: req.user.email, conversationId: req.params.id }).sort({ createdAt: 1 }).lean();
+  const messages = await ChatMessage.find({ userEmail: req.user.email, conversationId: req.params.id })
+    .sort({ createdAt: 1 })
+    .lean();
   if (!messages.length) throw new HttpError(404, 'This chat was not found.');
   res.json({
     success: true,
-    messages: messages.map(({ id, role, content, language, createdAt, metadata }) => ({ id, role, content, language, createdAt, urgency: metadata?.urgency ?? 'none', causes: metadata?.causes ?? [] })),
+    messages: messages.map(({ id, role, content, language, createdAt, metadata }) => ({
+      id,
+      role,
+      content,
+      language,
+      createdAt,
+      urgency: metadata?.urgency ?? 'none',
+      causes: metadata?.causes ?? [],
+    })),
   });
 });
 

@@ -15,7 +15,15 @@ const FirstAid = lazy(() => import('./pages/FirstAid'));
 const Health = lazy(() => import('./pages/Health'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 
-const TITLES = { home: 'Swasthya-Neeti', 'about-chat': 'About the chat', chat: 'Chat', lite: 'Chat', 'first-aid': 'First aid', health: 'My health', privacy: 'Privacy and terms' };
+const TITLES = {
+  home: 'Swasthya-Neeti',
+  'about-chat': 'About the chat',
+  chat: 'Chat',
+  lite: 'Chat',
+  'first-aid': 'First aid',
+  health: 'My health',
+  privacy: 'Privacy and terms',
+};
 
 export default function App() {
   const { page, detail } = parseHash(useHash());
@@ -27,7 +35,10 @@ export default function App() {
   // Ask the server who is signed in, again whenever the internet comes back.
   useEffect(() => {
     const check = () => {
-      api.me().then(setUser, () => {}).finally(() => setIsChecking(false));
+      api
+        .me()
+        .then(setUser, () => {})
+        .finally(() => setIsChecking(false));
     };
     const signedOut = () => setUser(null);
     check();
@@ -68,14 +79,27 @@ export default function App() {
   const shared = { user, settings, onSignIn: signIn };
   return (
     <ErrorBoundary key={page === 'lite' ? 'chat' : page}>
-      <Suspense fallback={<p className="page-loading" role="status">Loading…</p>}>
+      <Suspense
+        fallback={
+          <p className="page-loading" role="status">
+            Loading…
+          </p>
+        }
+      >
         {page === 'home' && <Home onAuth={setAuthMode} onLanguage={settings.setLanguage} user={user} />}
         {page === 'about-chat' && <AboutChat />}
         {page === 'chat' && <Chat {...shared} conversationId={detail} onSignUp={signUp} />}
         {page === 'lite' && <LiteChat {...shared} conversationId={detail} />}
         {page === 'first-aid' && <FirstAid {...shared} topic={detail} />}
         {page === 'privacy' && <Privacy {...shared} />}
-        {page === 'health' && (isChecking ? <p className="page-loading" role="status">Loading…</p> : <Health {...shared} onSignOut={signOut} onSignUp={signUp} onUser={setUser} tab={detail} />)}
+        {page === 'health' &&
+          (isChecking ? (
+            <p className="page-loading" role="status">
+              Loading…
+            </p>
+          ) : (
+            <Health {...shared} onSignOut={signOut} onSignUp={signUp} onUser={setUser} tab={detail} />
+          ))}
       </Suspense>
       {authMode && (
         <AuthDialog

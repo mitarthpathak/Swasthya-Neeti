@@ -19,7 +19,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((names) => Promise.all(names.filter((name) => name.startsWith('sn-') && name !== CACHE).map((name) => caches.delete(name))))
+      .then((names) =>
+        Promise.all(
+          names.filter((name) => name.startsWith('sn-') && name !== CACHE).map((name) => caches.delete(name)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -33,7 +37,9 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     // New version when online, saved page when not or when the network hangs.
     event.respondWith(
-      fetch(request, { signal: AbortSignal.timeout(4000) }).catch(async () => (await caches.match('/', ANY)) ?? Response.error()),
+      fetch(request, { signal: AbortSignal.timeout(4000) }).catch(
+        async () => (await caches.match('/', ANY)) ?? Response.error(),
+      ),
     );
     return;
   }

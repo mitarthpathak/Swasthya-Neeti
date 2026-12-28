@@ -7,7 +7,14 @@ const DEFAULTS = { gemini: 'gemini-3.5-flash-lite', groq: 'openai/gpt-oss-120b' 
 
 // Models their vendors have switched off. Old deployments still name them in
 // their settings, and every chat would fail, so treat them as "not set".
-const RETIRED = new Set(['groq/compound', 'groq/compound-mini', 'llama-3.1-8b-instant', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']);
+const RETIRED = new Set([
+  'groq/compound',
+  'groq/compound-mini',
+  'llama-3.1-8b-instant',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+  'gemini-1.5-flash',
+]);
 
 // Vercel stops the function after 60 seconds, so give up a little before that.
 const TOTAL_MS = 52_000;
@@ -49,7 +56,10 @@ export function providers({ vision = false } = {}) {
       model,
       attempts: [...new Set([model, DEFAULTS.groq, 'openai/gpt-oss-20b'])].slice(0, 2).map((name) => ({
         model: name,
-        extra: { temperature: 0.4, ...(name.startsWith('openai/gpt-oss') && { reasoning_effort: 'low', include_reasoning: false }) },
+        extra: {
+          temperature: 0.4,
+          ...(name.startsWith('openai/gpt-oss') && { reasoning_effort: 'low', include_reasoning: false }),
+        },
       })),
     });
   }
@@ -83,7 +93,10 @@ class AttemptError extends Error {
 /** Every attempt failed. `tried` is safe to show: service, model and a plain reason. */
 export class AiError extends Error {
   constructor(tried) {
-    super(tried.map(({ provider, model, message }) => `${provider} ${model}: ${message}`).join('; ') || 'No AI provider is configured');
+    super(
+      tried.map(({ provider, model, message }) => `${provider} ${model}: ${message}`).join('; ') ||
+        'No AI provider is configured',
+    );
     this.tried = tried;
   }
 
@@ -192,7 +205,14 @@ async function* eachAttempt({ vision = false, signal }, use) {
  */
 export function streamCompletion({ messages, maxTokens = 2000, signal }) {
   return eachAttempt({ signal }, async function* ({ provider, attempt, left }) {
-    const pieces = send({ provider, attempt, body: { messages, max_tokens: maxTokens }, stream: !attempt.plain, silenceMs: Math.min(left, SILENCE_MS), signal });
+    const pieces = send({
+      provider,
+      attempt,
+      body: { messages, max_tokens: maxTokens },
+      stream: !attempt.plain,
+      silenceMs: Math.min(left, SILENCE_MS),
+      signal,
+    });
     for await (const text of pieces) yield { text, model: attempt.model };
   });
 }
@@ -200,7 +220,13 @@ export function streamCompletion({ messages, maxTokens = 2000, signal }) {
 /** One complete JSON answer. Reading a photo is slow, so an attempt may use all the time left. */
 export async function completeJson({ messages, maxTokens = 4000, vision = false }) {
   const answers = eachAttempt({ vision }, async function* ({ provider, attempt, left }) {
-    for await (const content of send({ provider, attempt, body: { messages, max_tokens: maxTokens, response_format: { type: 'json_object' } }, stream: false, silenceMs: left })) {
+    for await (const content of send({
+      provider,
+      attempt,
+      body: { messages, max_tokens: maxTokens, response_format: { type: 'json_object' } },
+      stream: false,
+      silenceMs: left,
+    })) {
       let answer;
       try {
         answer = JSON.parse(content.match(/\{[\s\S]*\}/)?.[0] ?? '');
@@ -218,10 +244,17 @@ export async function checkAi() {
   const jobs = providers().flatMap((provider) =>
     provider.attempts.map(async (attempt) => {
       const startedAt = Date.now();
-      const result = (ok, note) => ({ service: provider.name, model: attempt.model, ok, note, ms: Date.now() - startedAt });
+      const result = (ok, note) => ({
+        service: provider.name,
+        model: attempt.model,
+        ok,
+        note,
+        ms: Date.now() - startedAt,
+      });
       try {
         const body = { messages: [{ role: 'user', content: 'Reply with the word OK.' }], max_tokens: 300 };
-        for await (const _text of send({ provider, attempt, body, stream: !attempt.plain, silenceMs: SILENCE_MS })) return result(true, 'working');
+        for await (const _text of send({ provider, attempt, body, stream: !attempt.plain, silenceMs: SILENCE_MS }))
+          return result(true, 'working');
         return result(false, REASONS.empty);
       } catch (error) {
         const problem = asAttemptError(error);

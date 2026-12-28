@@ -7,7 +7,9 @@ const MAX_REPORT_CHARS = 30_000;
 const MIN_REPORT_CHARS = 40;
 const STATUSES = ['low', 'normal', 'high', 'unclear'];
 
-const instructions = (language) => `You explain medical papers (lab reports, prescriptions, discharge notes) to families in rural India who may have little schooling.
+const instructions = (
+  language,
+) => `You explain medical papers (lab reports, prescriptions, discharge notes) to families in rural India who may have little schooling.
 Write every value in ${language}, in simple everyday words. Keep test names, numbers, units and medicine names exactly as printed.
 Return JSON only, in this shape:
 {"isMedical": true, "title": "short name of this paper", "summary": "2 to 4 short sentences on what it says overall",
@@ -35,10 +37,14 @@ async function readPdf(buffer) {
 
 function cleanExplanation(raw) {
   if (raw?.isMedical === false) {
-    throw new HttpError(422, 'This does not look like a medical report. Please choose a lab report, prescription or discharge paper.');
+    throw new HttpError(
+      422,
+      'This does not look like a medical report. Please choose a lab report, prescription or discharge paper.',
+    );
   }
   const summary = text(raw?.summary, 1500);
-  if (!summary) throw new HttpError(502, 'We could not read this report clearly. Please try again with a sharper photo.');
+  if (!summary)
+    throw new HttpError(502, 'We could not read this report clearly. Please try again with a sharper photo.');
   const list = (value) => (Array.isArray(value) ? value : []);
   return {
     title: text(raw.title, 120) || 'Medical report',
@@ -53,7 +59,10 @@ function cleanExplanation(raw) {
       }))
       .filter((item) => item.name)
       .slice(0, 20),
-    questions: list(raw.questions).map((item) => text(item, 200)).filter(Boolean).slice(0, 4),
+    questions: list(raw.questions)
+      .map((item) => text(item, 200))
+      .filter(Boolean)
+      .slice(0, 4),
     seeDoctorSoon: raw.seeDoctorSoon === true,
   };
 }
@@ -69,14 +78,23 @@ export async function explainReport({ buffer, mimeType, language }) {
   } else {
     const report = await readPdf(buffer);
     if (report.length < MIN_REPORT_CHARS) {
-      throw new HttpError(422, 'This PDF is a scanned picture with no text in it. Please take a clear photo of the paper and upload that.');
+      throw new HttpError(
+        422,
+        'This PDF is a scanned picture with no text in it. Please take a clear photo of the paper and upload that.',
+      );
     }
     content = `Explain this medical paper:\n\n${report.slice(0, MAX_REPORT_CHARS)}`;
   }
 
   let raw;
   try {
-    raw = await completeJson({ messages: [{ role: 'system', content: instructions(language) }, { role: 'user', content }], vision: isPhoto });
+    raw = await completeJson({
+      messages: [
+        { role: 'system', content: instructions(language) },
+        { role: 'user', content },
+      ],
+      vision: isPhoto,
+    });
   } catch {
     throw new HttpError(502, 'The report reader is busy right now. Please try again in a few minutes.');
   }

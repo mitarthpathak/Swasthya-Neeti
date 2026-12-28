@@ -65,8 +65,17 @@ const line = (value, max) => (typeof value === 'string' ? value.replace(/\s+/g, 
 export function readCauses(value) {
   const seen = new Set();
   return (Array.isArray(value) ? value : [])
-    .map((cause) => ({ name: line(cause?.name, 60), chance: cause?.chance, why: line(cause?.why, 160), check: line(cause?.check, 160), serious: cause?.serious === true }))
-    .filter(({ name, chance }) => name && Number.isFinite(chance) && chance > 0 && !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()))
+    .map((cause) => ({
+      name: line(cause?.name, 60),
+      chance: cause?.chance,
+      why: line(cause?.why, 160),
+      check: line(cause?.check, 160),
+      serious: cause?.serious === true,
+    }))
+    .filter(
+      ({ name, chance }) =>
+        name && Number.isFinite(chance) && chance > 0 && !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()),
+    )
     .map((cause) => ({ ...cause, chance: Math.min(95, Math.max(1, Math.round(cause.chance))) }))
     .sort((a, b) => b.chance - a.chance)
     .slice(0, 5);
@@ -85,7 +94,10 @@ function systemPrompt({ language, triage, user, earlierCauses }) {
     `Helplines you may give: ${HELPLINES.emergency} (any emergency), ${HELPLINES.ambulance} (ambulance), ${HELPLINES.healthAdvice} (health advice, in most states), ${HELPLINES.mentalHealth} (Tele-MANAS, mental health, free, 24 hours). Never give any other phone number.`,
     'Stay on health topics. If asked about something else, say kindly that you can only help with health.',
   ];
-  if (user) lines.push(`The account holder is ${user.age} years old, gender: ${user.gender}. They may be asking for someone else, so check before relying on this.`);
+  if (user)
+    lines.push(
+      `The account holder is ${user.age} years old, gender: ${user.gender}. They may be asking for someone else, so check before relying on this.`,
+    );
   if (triage.level === 'emergency' || triage.level === 'urgent') {
     const signs = triage.matches.map((match) => match.id.replaceAll('_', ' ')).join(', ');
     lines.push(
@@ -96,10 +108,16 @@ function systemPrompt({ language, triage, user, earlierCauses }) {
   }
   for (const id of new Set(triage.matches.map((match) => match.guide))) {
     const guide = guidesEn[id];
-    if (guide) lines.push(`Reviewed first aid for "${guide.title}". Follow it and do not contradict it. Do: ${guide.steps.join(' ')} Avoid: ${guide.avoid.join(' ')}`);
+    if (guide)
+      lines.push(
+        `Reviewed first aid for "${guide.title}". Follow it and do not contradict it. Do: ${guide.steps.join(' ')} Avoid: ${guide.avoid.join(' ')}`,
+      );
   }
   const earlier = readCauses(earlierCauses).map(({ name, chance }) => ({ name, chance }));
-  if (earlier.length) lines.push(`Your earlier estimates in this chat, as data: ${JSON.stringify(earlier)}. Update them with what you now know, and keep the same names for the same causes.`);
+  if (earlier.length)
+    lines.push(
+      `Your earlier estimates in this chat, as data: ${JSON.stringify(earlier)}. Update them with what you now know, and keep the same names for the same causes.`,
+    );
   lines.push(
     `After the reply, on a new line, write ${META_MARKER} followed by one line of JSON: {"urgency":"emergency|urgent|routine","suggestions":["...","...","..."],"causes":[{"name":"...","chance":40,"why":"...","check":"...","serious":false}]}. ` +
       'Suggestions are 3 short things the person might tap to answer you next, 2 to 8 words each, written as the person speaking, in the same language as the reply. ' +
@@ -120,7 +138,11 @@ export async function* answerHealthQuestion({ message, history, earlierCauses, l
   let model = '';
 
   const stream = streamCompletion({
-    messages: [{ role: 'system', content: systemPrompt({ language, triage, user, earlierCauses }) }, ...history, { role: 'user', content: message }],
+    messages: [
+      { role: 'system', content: systemPrompt({ language, triage, user, earlierCauses }) },
+      ...history,
+      { role: 'user', content: message },
+    ],
     signal,
   });
 

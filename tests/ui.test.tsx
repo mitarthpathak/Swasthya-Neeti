@@ -25,8 +25,12 @@ beforeEach(() => {
   });
   vi.stubGlobal('scrollTo', () => {});
   // jsdom has no modal dialogs yet.
-  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
-  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.open = false;
+  };
 });
 afterEach(async () => {
   // The open chat outlives the page on purpose; start each test without one.
@@ -78,7 +82,8 @@ describe('chat', () => {
 
   it('asks again after a failure without repeating the question', async () => {
     let attempts = 0;
-    routes['POST /api/chat'] = () => ((attempts += 1) === 1 ? { status: 503, body: { error: 'The assistant is busy.' } } : answer('Here you go.'));
+    routes['POST /api/chat'] = () =>
+      (attempts += 1) === 1 ? { status: 503, body: { error: 'The assistant is busy.' } } : answer('Here you go.');
     open('#chat');
     await userEvent.type(await box(), 'mild cold{Enter}');
     expect(await screen.findByText('The assistant is busy.')).toBeTruthy();
@@ -88,7 +93,13 @@ describe('chat', () => {
   });
 
   it('explains possible causes one at a time, and shows how an estimate moved', async () => {
-    const cold = { name: 'Common cold', chance: 55, why: 'You have a runny nose.', check: 'If breathing is hard.', serious: false };
+    const cold = {
+      name: 'Common cold',
+      chance: 55,
+      why: 'You have a runny nose.',
+      check: 'If breathing is hard.',
+      serious: false,
+    };
     const dengue = { name: 'Dengue', chance: 10, why: 'You have fever.', check: 'If you see a rash.', serious: true };
     routes['POST /api/chat'] = answer('Rest well.', 'routine', [cold, dengue]);
     open('#chat');
@@ -178,8 +189,25 @@ describe('first aid', () => {
 describe('my health', () => {
   it('invites a guest, signs them in, and shows their records', async () => {
     routes['POST /api/auth/signin'] = { body: { user: asha } };
-    routes['GET /api/reminders'] = { body: { reminders: [{ _id: 'r', label: 'BP tablet', time: '08:00', repeat: 'daily', startDate: '2026-01-01', createdAt: '2026-01-01T00:00:00Z' }] } };
-    routes['GET /api/vitals'] = { body: { vitals: [{ _id: 'v', type: 'bloodPressure', value: 150, value2: 95, recordedAt: '2026-01-02T00:00:00Z' }] } };
+    routes['GET /api/reminders'] = {
+      body: {
+        reminders: [
+          {
+            _id: 'r',
+            label: 'BP tablet',
+            time: '08:00',
+            repeat: 'daily',
+            startDate: '2026-01-01',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+    };
+    routes['GET /api/vitals'] = {
+      body: {
+        vitals: [{ _id: 'v', type: 'bloodPressure', value: 150, value2: 95, recordedAt: '2026-01-02T00:00:00Z' }],
+      },
+    };
     routes['GET /api/account/stats'] = { body: { stats: { conversations: 0, reports: 0, vitals: 1, days: [] } } };
     routes['GET /api/chat/conversations'] = { body: { conversations: [] } };
     open('#dashboard');
@@ -196,7 +224,11 @@ describe('my health', () => {
 
 describe('assistant text', () => {
   it('formats lists and bold but never makes links or HTML', () => {
-    const { container } = render(<Markdown>{'Do this:\n1. **Rest**\n2. Drink\n\n<img src=x onerror=alert(1)> [click](https://evil.example)'}</Markdown>);
+    const { container } = render(
+      <Markdown>
+        {'Do this:\n1. **Rest**\n2. Drink\n\n<img src=x onerror=alert(1)> [click](https://evil.example)'}
+      </Markdown>,
+    );
     expect(container.querySelectorAll('ol li')).toHaveLength(2);
     expect(container.querySelector('strong')?.textContent).toBe('Rest');
     expect(container.querySelector('img, a')).toBeNull();

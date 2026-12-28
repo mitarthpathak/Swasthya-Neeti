@@ -12,13 +12,24 @@
 
 /** Shown with a "call now" banner. */
 export const CALL_FIRST = new Set([
-  'heart-attack', 'unconscious', 'breathing', 'choking', 'stroke', 'seizure', 'bleeding', 'poisoning', 'snakebite', 'heatstroke', 'pregnancy',
+  'heart-attack',
+  'unconscious',
+  'breathing',
+  'choking',
+  'stroke',
+  'seizure',
+  'bleeding',
+  'poisoning',
+  'snakebite',
+  'heatstroke',
+  'pregnancy',
 ]);
 
 export const guidesEn = {
   'heart-attack': {
     title: 'Chest pain or heart attack',
-    signs: 'Pain, tightness or pressure in the chest. It may spread to the arm, jaw or back, with sweating or breathlessness.',
+    signs:
+      'Pain, tightness or pressure in the chest. It may spread to the arm, jaw or back, with sweating or breathlessness.',
     steps: [
       'Call 112 or 108 now.',
       'Make the person sit down and rest. Loosen tight clothes.',
@@ -62,7 +73,10 @@ export const guidesEn = {
       'Baby under 1 year: lay face down along your arm, 5 back slaps. Then turn over, 5 pushes with two fingers on the middle of the chest.',
       'If they faint, start pressing on the chest (see "Not waking up").',
     ],
-    avoid: ['Do not push your finger blindly into the mouth.', 'Do not press the belly of a baby or a pregnant woman. Press on the chest.'],
+    avoid: [
+      'Do not push your finger blindly into the mouth.',
+      'Do not press the belly of a baby or a pregnant woman. Press on the chest.',
+    ],
   },
   stroke: {
     title: 'Stroke',
@@ -84,7 +98,11 @@ export const guidesEn = {
       'When the shaking stops, roll them onto their side.',
       'Call 112 or 108 if it lasts more than 5 minutes, comes again, is the first time, or the person is pregnant or hurt.',
     ],
-    avoid: ['Do not put a spoon, cloth or finger in the mouth.', 'Do not hold them down.', 'Do not make them smell a shoe or onion.'],
+    avoid: [
+      'Do not put a spoon, cloth or finger in the mouth.',
+      'Do not hold them down.',
+      'Do not make them smell a shoe or onion.',
+    ],
   },
   bleeding: {
     title: 'Heavy bleeding or bad injury',
@@ -136,7 +154,10 @@ export const guidesEn = {
       'Put wet cloths on the neck, armpits and groin.',
       'If fully awake, give small sips of water or ORS.',
     ],
-    avoid: ['Do not give water to someone who is drowsy or confused.', 'Do not rely on fever tablets. They do not help heatstroke.'],
+    avoid: [
+      'Do not give water to someone who is drowsy or confused.',
+      'Do not rely on fever tablets. They do not help heatstroke.',
+    ],
   },
   burns: {
     title: 'Burns',
@@ -172,7 +193,10 @@ export const guidesEn = {
       'For children, ask the ASHA worker or health centre for zinc tablets.',
       'Go to a doctor today if there is blood, very little urine, sunken eyes, a very sleepy child, or they cannot drink.',
     ],
-    avoid: ['Do not stop food or water.', 'Do not add extra salt or sugar. Do not use medicines that stop motions in children.'],
+    avoid: [
+      'Do not stop food or water.',
+      'Do not add extra salt or sugar. Do not use medicines that stop motions in children.',
+    ],
   },
   fever: {
     title: 'Fever in adults',
@@ -184,7 +208,10 @@ export const guidesEn = {
       'Get a blood test for malaria and dengue if fever lasts more than 2 days, or if there are cases nearby.',
       'See a doctor today for a stiff neck, rash, bleeding, bad stomach pain, breathlessness, confusion, or fever over 3 days.',
     ],
-    avoid: ['Do not take aspirin or ibuprofen if it could be dengue. They can cause bleeding.', 'Do not take antibiotics on your own.'],
+    avoid: [
+      'Do not take aspirin or ibuprofen if it could be dengue. They can cause bleeding.',
+      'Do not take antibiotics on your own.',
+    ],
   },
   'child-fever': {
     title: 'Sick baby or child',
@@ -200,7 +227,8 @@ export const guidesEn = {
   },
   pregnancy: {
     title: 'Danger signs in pregnancy',
-    signs: 'Bleeding, fits, bad headache with blurred vision, swollen face or hands, high fever, severe belly pain, water breaking early, or the baby moving less.',
+    signs:
+      'Bleeding, fits, bad headache with blurred vision, swollen face or hands, high fever, severe belly pain, water breaking early, or the baby moving less.',
     steps: [
       'Any one of these is an emergency. Call 108 or 112.',
       'Lie on the left side while you wait.',
@@ -212,7 +240,8 @@ export const guidesEn = {
   },
   'mental-health': {
     title: 'Very sad, or thinking of self-harm',
-    signs: 'Feeling hopeless, or having thoughts of dying or hurting yourself. It can happen to anyone, and help works.',
+    signs:
+      'Feeling hopeless, or having thoughts of dying or hurting yourself. It can happen to anyone, and help works.',
     steps: [
       'Call Tele-MANAS on 14416. It is free, day and night, in many Indian languages.',
       'In immediate danger, call 112.',

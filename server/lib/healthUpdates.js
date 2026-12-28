@@ -50,7 +50,10 @@ export function parseOutbreaks(payload) {
 export async function fetchHealthUpdates() {
   if (cache && Date.now() - cache.fetchedAt < FRESH_FOR_MS) return cache;
   try {
-    const response = await fetch(FEED_URL, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    const response = await fetch(FEED_URL, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
     if (!response.ok) throw new Error(`WHO answered ${response.status}`);
     cache = { items: parseOutbreaks(await response.json()), fetchedAt: Date.now() };
   } catch (error) {

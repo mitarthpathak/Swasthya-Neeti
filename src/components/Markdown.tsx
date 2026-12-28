@@ -30,7 +30,8 @@ export function parseBlocks(source: string): Block[] {
       open = null;
     } else if (bullet || numbered) {
       const kind = bullet ? 'ul' : 'ol';
-      if (open?.kind !== kind) blocks.push((open = { kind, lines: [], start: numbered ? Number(numbered[1]) : undefined }));
+      if (open?.kind !== kind)
+        blocks.push((open = { kind, lines: [], start: numbered ? Number(numbered[1]) : undefined }));
       open!.lines.push(bullet ? bullet[1] : numbered![2]);
     } else if (open?.kind === 'p') {
       open.lines.push(line);
@@ -45,10 +46,31 @@ export function Markdown({ children }: { children: string }) {
   return (
     <div className="prose">
       {parseBlocks(children).map((block, index) => {
-        if (block.kind === 'h') return <p className="prose-heading" key={index}>{inline(block.lines[0])}</p>;
-        if (block.kind === 'p') return <p key={index}>{block.lines.map((line, row) => <Fragment key={row}>{row > 0 && <br />}{inline(line)}</Fragment>)}</p>;
+        if (block.kind === 'h')
+          return (
+            <p className="prose-heading" key={index}>
+              {inline(block.lines[0])}
+            </p>
+          );
+        if (block.kind === 'p')
+          return (
+            <p key={index}>
+              {block.lines.map((line, row) => (
+                <Fragment key={row}>
+                  {row > 0 && <br />}
+                  {inline(line)}
+                </Fragment>
+              ))}
+            </p>
+          );
         const items = block.lines.map((line, row) => <li key={row}>{inline(line)}</li>);
-        return block.kind === 'ul' ? <ul key={index}>{items}</ul> : <ol key={index} start={block.start}>{items}</ol>;
+        return block.kind === 'ul' ? (
+          <ul key={index}>{items}</ul>
+        ) : (
+          <ol key={index} start={block.start}>
+            {items}
+          </ol>
+        );
       })}
     </div>
   );

@@ -4,7 +4,8 @@ import { ArrowLeft, HeartPulse, MoveRight, PhoneCall, ShieldAlert, Sparkles, Ste
 import { EXPERT_PHONE, HELPLINES } from '../config';
 import '../styles/chat.css';
 
-const NOTICE = 'Ask your question right away, no account needed. Sign in to save your chats, reminders and health records.';
+const NOTICE =
+  'Ask your question right away, no account needed. Sign in to save your chats, reminders and health records.';
 
 /** Introduces the chat (#chat-page). */
 export default function AboutChat() {
@@ -64,16 +65,19 @@ export default function AboutChat() {
                 <span> calm, local, and actionable.</span>
               </h1>
               <p className="chat-hero-text">
-                A graphical triage experience for families, caregivers, and ASHA workers. It
-                listens in everyday language, highlights danger signs, and responds with steps
-                that are easier to trust.
+                A graphical triage experience for families, caregivers, and ASHA workers. It listens in everyday
+                language, highlights danger signs, and responds with steps that are easier to trust.
               </p>
 
               <div className="chat-hero-actions">
                 <a className="chat-primary-action" href="#chat">
                   Open assistant
                 </a>
-                <button className="chat-secondary-action" onClick={() => careFlowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })} type="button">
+                <button
+                  className="chat-secondary-action"
+                  onClick={() => careFlowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                  type="button"
+                >
                   See care flow
                 </button>
               </div>
@@ -169,13 +173,16 @@ export default function AboutChat() {
                 <span>Danger sign escalation</span>
               </div>
               <h2>If fever rises, breathing worsens, or confusion starts, refer immediately.</h2>
-              <p>
-                This panel is designed to make red-flag guidance impossible to miss even for
-                first-time users.
-              </p>
+              <p>This panel is designed to make red-flag guidance impossible to miss even for first-time users.</p>
               <div className="escalation-calls">
-                <a href={`tel:${HELPLINES.emergency}`}>Call {HELPLINES.emergency} <PhoneCall size={16} /></a>
-                {EXPERT_PHONE && <a href={`tel:${EXPERT_PHONE}`}>Call Expert <PhoneCall size={16} /></a>}
+                <a href={`tel:${HELPLINES.emergency}`}>
+                  Call {HELPLINES.emergency} <PhoneCall size={16} />
+                </a>
+                {EXPERT_PHONE && (
+                  <a href={`tel:${EXPERT_PHONE}`}>
+                    Call Expert <PhoneCall size={16} />
+                  </a>
+                )}
               </div>
             </motion.div>
           </section>

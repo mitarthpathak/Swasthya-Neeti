@@ -14,7 +14,9 @@ export const LANGUAGES = [
 
 /** @param {unknown} name */
 export function findLanguage(name) {
-  const wanted = String(name ?? '').trim().toLowerCase();
+  const wanted = String(name ?? '')
+    .trim()
+    .toLowerCase();
   return LANGUAGES.find((language) => language.name.toLowerCase() === wanted) ?? null;
 }
 

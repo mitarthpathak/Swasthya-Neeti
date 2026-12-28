@@ -3,13 +3,27 @@
  * is set. The session is an HttpOnly cookie, so no token is ever in reach of
  * page scripts.
  */
-import type { Cause, Conversation, HealthAlert, Reminder, Report, SavedMessage, Stats, Urgency, User, Vital } from '../types';
+import type {
+  Cause,
+  Conversation,
+  HealthAlert,
+  Reminder,
+  Report,
+  SavedMessage,
+  Stats,
+  Urgency,
+  User,
+  Vital,
+} from '../types';
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 const OFFLINE_MESSAGE = 'No internet connection. Please try again when you are back online.';
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
     super(message);
   }
 }
@@ -44,29 +58,43 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 const byId = (path: string, id: string) => `${path}/${encodeURIComponent(id)}`;
 
-export type SignUpDetails = { username: string; email: string; password: string; confirmPassword: string; age: string; gender: string };
+export type SignUpDetails = {
+  username: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  age: string;
+  gender: string;
+};
 export type ReminderDraft = { label: string; description: string; time: string; repeat: string; startDate: string };
 export type VitalDraft = { type: string; value: number; value2?: number };
 
 export const api = {
   me: () => call<{ user: User | null }>('GET', '/auth/me').then((data) => data.user),
-  signIn: (username: string, password: string) => call<{ user: User }>('POST', '/auth/signin', { username, password }).then((data) => data.user),
+  signIn: (username: string, password: string) =>
+    call<{ user: User }>('POST', '/auth/signin', { username, password }).then((data) => data.user),
   signUp: (details: SignUpDetails) => call<{ user: User }>('POST', '/auth/signup', details).then((data) => data.user),
   signOut: () => call('POST', '/auth/signout'),
 
-  updateProfile: (changes: Partial<User>) => call<{ user: User }>('PATCH', '/account', changes).then((data) => data.user),
-  changePassword: (currentPassword: string, newPassword: string) => call('POST', '/account/password', { currentPassword, newPassword }),
+  updateProfile: (changes: Partial<User>) =>
+    call<{ user: User }>('PATCH', '/account', changes).then((data) => data.user),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    call('POST', '/account/password', { currentPassword, newPassword }),
   deleteAccount: (password: string) => call('DELETE', '/account', { password }),
   exportData: () => send('/account/export').then((response) => response.blob()),
   stats: () => call<{ stats: Stats }>('GET', '/account/stats').then((data) => data.stats),
 
-  conversations: () => call<{ conversations: Conversation[] }>('GET', '/chat/conversations').then((data) => data.conversations),
-  conversation: (id: string) => call<{ messages: SavedMessage[] }>('GET', byId('/chat/conversations', id)).then((data) => data.messages),
+  conversations: () =>
+    call<{ conversations: Conversation[] }>('GET', '/chat/conversations').then((data) => data.conversations),
+  conversation: (id: string) =>
+    call<{ messages: SavedMessage[] }>('GET', byId('/chat/conversations', id)).then((data) => data.messages),
   deleteConversation: (id: string) => call('DELETE', byId('/chat/conversations', id)),
 
   reminders: () => call<{ reminders: Reminder[] }>('GET', '/reminders').then((data) => data.reminders),
-  addReminder: (draft: ReminderDraft) => call<{ reminder: Reminder }>('POST', '/reminders', draft).then((data) => data.reminder),
-  tickReminder: (id: string, date: string, done: boolean) => call<{ reminder: Reminder }>('PATCH', byId('/reminders', id), { date, done }).then((data) => data.reminder),
+  addReminder: (draft: ReminderDraft) =>
+    call<{ reminder: Reminder }>('POST', '/reminders', draft).then((data) => data.reminder),
+  tickReminder: (id: string, date: string, done: boolean) =>
+    call<{ reminder: Reminder }>('PATCH', byId('/reminders', id), { date, done }).then((data) => data.reminder),
   deleteReminder: (id: string) => call('DELETE', byId('/reminders', id)),
 
   vitals: () => call<{ vitals: Vital[] }>('GET', '/vitals').then((data) => data.vitals),
@@ -92,12 +120,24 @@ export const api = {
   },
 };
 
-export type ChatResult = { conversationId: string; urgency: Urgency; suggestions: string[]; causes?: Cause[]; saved: boolean };
+export type ChatResult = {
+  conversationId: string;
+  urgency: Urgency;
+  suggestions: string[];
+  causes?: Cause[];
+  saved: boolean;
+};
 type ChatEvent = { text?: string; done?: ChatResult; error?: string };
 
 /** Ask a question. `onText` runs for each piece of the reply as it arrives. */
 export async function askQuestion(
-  question: { message: string; language: string; conversationId: string | null; causes: Pick<Cause, 'name' | 'chance'>[]; history: { role: string; content: string }[] },
+  question: {
+    message: string;
+    language: string;
+    conversationId: string | null;
+    causes: Pick<Cause, 'name' | 'chance'>[];
+    history: { role: string; content: string }[];
+  },
   onText: (piece: string) => void,
   signal: AbortSignal,
 ): Promise<ChatResult> {

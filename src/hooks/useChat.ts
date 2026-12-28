@@ -29,18 +29,38 @@ export function warningFor(question: string, serverUrgency: Urgency = 'none'): W
   return { level: highest, guide: matches[0]?.guide ?? null };
 }
 
-type Kept = { userId?: string; messages: Message[]; conversationId: string | null; suggestions: string[]; causes: Cause[]; warning: Warning | null };
+type Kept = {
+  userId?: string;
+  messages: Message[];
+  conversationId: string | null;
+  suggestions: string[];
+  causes: Cause[];
+  warning: Warning | null;
+};
 
 /** The open chat, in memory only, so looking at first aid and coming back does not lose it. */
 let kept: Kept | null = null;
 
 function takeKept(userId?: string): Kept {
-  if (!kept || (kept.userId && kept.userId !== userId)) return { messages: [], conversationId: null, suggestions: [], causes: [], warning: null };
-  const messages = kept.messages.map((message) => (message.status === 'streaming' ? { ...message, status: 'failed' as const, content: 'The answer was cut off.' } : message));
+  if (!kept || (kept.userId && kept.userId !== userId))
+    return { messages: [], conversationId: null, suggestions: [], causes: [], warning: null };
+  const messages = kept.messages.map((message) =>
+    message.status === 'streaming'
+      ? { ...message, status: 'failed' as const, content: 'The answer was cut off.' }
+      : message,
+  );
   return { ...kept, messages };
 }
 
-export function useChat({ user, language, onLanguage }: { user: User | null; language: string; onLanguage: (language: string) => void }) {
+export function useChat({
+  user,
+  language,
+  onLanguage,
+}: {
+  user: User | null;
+  language: string;
+  onLanguage: (language: string) => void;
+}) {
   const userId = user?.id;
   const [initial] = useState(() => takeKept(userId));
   const [messages, setMessages] = useState(initial.messages);
@@ -95,7 +115,9 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
     requestRef.current = controller;
     const reply = makeMessage('assistant', '', 'streaming');
     const updateReply = (change: (message: Message) => Partial<Message>) =>
-      setMessages((current) => current.map((message) => (message.id === reply.id ? { ...message, ...change(message) } : message)));
+      setMessages((current) =>
+        current.map((message) => (message.id === reply.id ? { ...message, ...change(message) } : message)),
+      );
 
     setMessages([...earlier, makeMessage('user', question), reply]);
     setSuggestions([]);
@@ -110,7 +132,9 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
           language,
           conversationId,
           causes: causes.map(({ name, chance }) => ({ name, chance })),
-          history: earlier.filter((message) => message.status === 'done').map(({ role, content }) => ({ role, content })),
+          history: earlier
+            .filter((message) => message.status === 'done')
+            .map(({ role, content }) => ({ role, content })),
         },
         (piece) => updateReply((message) => ({ content: message.content + piece })),
         controller.signal,
@@ -119,7 +143,12 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
       updateReply(() => ({ status: 'done' }));
       setConversationId(result.conversationId);
       setSuggestions(result.suggestions);
-      setCauses((result.causes ?? []).map((cause) => ({ ...cause, was: causes.find(({ name }) => name === cause.name)?.chance })));
+      setCauses(
+        (result.causes ?? []).map((cause) => ({
+          ...cause,
+          was: causes.find(({ name }) => name === cause.name)?.chance,
+        })),
+      );
       setWarning((current) => warningFor(question, result.urgency) ?? current);
       if (result.saved) void refreshConversations();
     } catch (error) {
@@ -131,13 +160,21 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
 
   const send = (text: string) => {
     const question = text.trim();
-    if (question && !isBusy) void ask(question, messages.filter((message) => message.status === 'done'));
+    if (question && !isBusy)
+      void ask(
+        question,
+        messages.filter((message) => message.status === 'done'),
+      );
   };
 
   /** Ask the last question again after a failure. */
   const retry = () => {
     const index = messages.findLastIndex((message) => message.role === 'user');
-    if (index >= 0 && !isBusy) void ask(messages[index].content, messages.slice(0, index).filter((message) => message.status === 'done'));
+    if (index >= 0 && !isBusy)
+      void ask(
+        messages[index].content,
+        messages.slice(0, index).filter((message) => message.status === 'done'),
+      );
   };
 
   const open = async (id: string) => {
@@ -148,7 +185,15 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
     try {
       const saved = await api.conversation(id);
       if (controller.signal.aborted) return;
-      setMessages(saved.map(({ id: messageId, role, content, createdAt }) => ({ id: messageId, role, content, createdAt, status: 'done' })));
+      setMessages(
+        saved.map(({ id: messageId, role, content, createdAt }) => ({
+          id: messageId,
+          role,
+          content,
+          createdAt,
+          status: 'done',
+        })),
+      );
       setConversationId(id);
       setCauses(saved.at(-1)?.causes ?? []);
       if (saved.length) onLanguage(saved.at(-1)!.language);
@@ -169,5 +214,18 @@ export function useChat({ user, language, onLanguage }: { user: User | null; lan
     }
   };
 
-  return { messages, suggestions, causes, warning, isBusy, conversations, historyError, send, retry, reset, open, remove };
+  return {
+    messages,
+    suggestions,
+    causes,
+    warning,
+    isBusy,
+    conversations,
+    historyError,
+    send,
+    retry,
+    reset,
+    open,
+    remove,
+  };
 }

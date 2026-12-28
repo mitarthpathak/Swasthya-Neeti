@@ -5,7 +5,9 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { startFakeAi } from './fake-ai.js';
 
-console.log('Demo mode: canned AI answers, temporary database. The first run downloads MongoDB, which can take a few minutes.');
+console.log(
+  'Demo mode: canned AI answers, temporary database. The first run downloads MongoDB, which can take a few minutes.',
+);
 const [mongo, ai] = await Promise.all([MongoMemoryServer.create(), startFakeAi({ delayMs: 25 })]);
 
 // Set before server/index.js loads .env, so real keys in .env are never used here.

@@ -9,7 +9,9 @@ import type { List } from './useList';
 
 export function DueToday({ list }: { list: List<Reminder> }) {
   const today = dayKey();
-  const due = (list.items ?? []).filter((reminder) => isDueOn(reminder, today)).sort((a, b) => a.time!.localeCompare(b.time!));
+  const due = (list.items ?? [])
+    .filter((reminder) => isDueOn(reminder, today))
+    .sort((a, b) => a.time!.localeCompare(b.time!));
   const toggle = (reminder: Reminder) =>
     list.attempt(async () => {
       const saved = await api.tickReminder(reminder._id, today, !isDoneOn(reminder, today));
@@ -17,14 +19,27 @@ export function DueToday({ list }: { list: List<Reminder> }) {
     });
 
   if (!list.items && !list.error) return <p className="muted">Loading…</p>;
-  if (!due.length) return <p className="muted">Nothing is due today. <a href="#dashboard/reminders">Add a reminder</a></p>;
+  if (!due.length)
+    return (
+      <p className="muted">
+        Nothing is due today. <a href="#dashboard/reminders">Add a reminder</a>
+      </p>
+    );
   return (
     <ul className="rows">
       {due.map((reminder) => {
         const done = isDoneOn(reminder, today);
         return (
           <li key={reminder._id}>
-            <button aria-label={`${reminder.label}, ${done ? 'done' : 'not done'}`} aria-pressed={done} className="tick" onClick={() => void toggle(reminder)} type="button"><Check size={18} /></button>
+            <button
+              aria-label={`${reminder.label}, ${done ? 'done' : 'not done'}`}
+              aria-pressed={done}
+              className="tick"
+              onClick={() => void toggle(reminder)}
+              type="button"
+            >
+              <Check size={18} />
+            </button>
             <div className={done ? 'row-main row-done' : 'row-main'}>
               <strong>{reminder.label}</strong>
               <small>{describeSchedule(reminder)}</small>
@@ -46,7 +61,13 @@ export function Reminders({ list }: { list: List<Reminder> }) {
     const field = (name: string) => String(data.get(name) ?? '').trim();
     setIsBusy(true);
     const added = await list.attempt(async () => {
-      const reminder = await api.addReminder({ label: field('label'), description: field('description'), time: field('time'), repeat: field('repeat'), startDate: field('startDate') });
+      const reminder = await api.addReminder({
+        label: field('label'),
+        description: field('description'),
+        time: field('time'),
+        repeat: field('repeat'),
+        startDate: field('startDate'),
+      });
       list.update((items) => [reminder, ...items]);
     });
     if (added) form.reset();
@@ -58,23 +79,47 @@ export function Reminders({ list }: { list: List<Reminder> }) {
       <section className="card">
         <h2>Add a reminder</h2>
         <form className="form" onSubmit={add}>
-          <label className="field"><span>What for?</span><input maxLength={120} name="label" placeholder="BP tablet after breakfast" required /></label>
+          <label className="field">
+            <span>What for?</span>
+            <input maxLength={120} name="label" placeholder="BP tablet after breakfast" required />
+          </label>
           <div className="field-row">
-            <label className="field"><span>Time</span><input defaultValue="08:00" name="time" required type="time" /></label>
+            <label className="field">
+              <span>Time</span>
+              <input defaultValue="08:00" name="time" required type="time" />
+            </label>
             <label className="field">
               <span>Repeat</span>
-              <select defaultValue="daily" name="repeat"><option value="daily">Every day</option><option value="weekly">Every week</option><option value="once">Once</option></select>
+              <select defaultValue="daily" name="repeat">
+                <option value="daily">Every day</option>
+                <option value="weekly">Every week</option>
+                <option value="once">Once</option>
+              </select>
             </label>
           </div>
-          <label className="field"><span>Starting on</span><input defaultValue={dayKey()} name="startDate" required type="date" /></label>
-          <label className="field"><span>Note (optional)</span><input maxLength={500} name="description" /></label>
-          <button className="button" disabled={isBusy} type="submit">Save reminder</button>
+          <label className="field">
+            <span>Starting on</span>
+            <input defaultValue={dayKey()} name="startDate" required type="date" />
+          </label>
+          <label className="field">
+            <span>Note (optional)</span>
+            <input maxLength={500} name="description" />
+          </label>
+          <button className="button" disabled={isBusy} type="submit">
+            Save reminder
+          </button>
         </form>
       </section>
       <section className="card">
         <h2>Your reminders</h2>
-        <p className="muted">This site cannot ring your phone when it is closed. Add a reminder to your phone's calendar to get an alarm.</p>
-        {list.error && <p className="form-error" role="alert">{list.error}</p>}
+        <p className="muted">
+          This site cannot ring your phone when it is closed. Add a reminder to your phone's calendar to get an alarm.
+        </p>
+        {list.error && (
+          <p className="form-error" role="alert">
+            {list.error}
+          </p>
+        )}
         {list.items?.length === 0 && <p className="muted">No reminders yet.</p>}
         <ul className="rows">
           {list.items?.map((reminder) => (
@@ -85,17 +130,28 @@ export function Reminders({ list }: { list: List<Reminder> }) {
                 {reminder.description && <p>{reminder.description}</p>}
               </div>
               {reminder.time && (
-                <button className="chip" onClick={() => downloadFile(toCalendarFile(reminder), 'reminder.ics', 'text/calendar')} type="button"><CalendarPlus aria-hidden size={16} /> Add alarm</button>
+                <button
+                  className="chip"
+                  onClick={() => downloadFile(toCalendarFile(reminder), 'reminder.ics', 'text/calendar')}
+                  type="button"
+                >
+                  <CalendarPlus aria-hidden size={16} /> Add alarm
+                </button>
               )}
               <button
                 aria-label={`Delete reminder: ${reminder.label}`}
                 className="icon-button"
-                onClick={() => window.confirm(`Delete "${reminder.label}"?`) && void list.attempt(async () => {
-                  await api.deleteReminder(reminder._id);
-                  list.update((items) => items.filter((item) => item._id !== reminder._id));
-                })}
+                onClick={() =>
+                  window.confirm(`Delete "${reminder.label}"?`) &&
+                  void list.attempt(async () => {
+                    await api.deleteReminder(reminder._id);
+                    list.update((items) => items.filter((item) => item._id !== reminder._id));
+                  })
+                }
                 type="button"
-              ><Trash2 size={18} /></button>
+              >
+                <Trash2 size={18} />
+              </button>
             </li>
           ))}
         </ul>

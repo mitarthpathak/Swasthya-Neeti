@@ -12,7 +12,14 @@
 
 export const VITALS = {
   temperature: { label: 'Temperature', unit: '°F', min: 86, max: 113, step: 0.1 },
-  bloodPressure: { label: 'Blood pressure', unit: 'mmHg', min: 50, max: 280, step: 1, secondary: { min: 30, max: 180 } },
+  bloodPressure: {
+    label: 'Blood pressure',
+    unit: 'mmHg',
+    min: 50,
+    max: 280,
+    step: 1,
+    secondary: { min: 30, max: 180 },
+  },
   sugar: { label: 'Blood sugar', unit: 'mg/dL', min: 20, max: 700, step: 1 },
   oxygen: { label: 'Oxygen (SpO₂)', unit: '%', min: 50, max: 100, step: 1 },
   pulse: { label: 'Pulse', unit: 'per min', min: 25, max: 250, step: 1 },
@@ -37,26 +44,39 @@ export function assessVital(type, value, value2) {
     case 'bloodPressure': {
       const diastolic = value2 ?? 0;
       if (value >= 180 || diastolic >= 120)
-        return { level: 'urgent', message: 'Very high. Rest 5 minutes and measure again. If still this high, see a doctor today. With chest pain, breathlessness or weakness, call 112.' };
-      if (value >= 140 || diastolic >= 90) return { level: 'watch', message: 'High. Measure on another day and show a doctor.' };
-      if (value < 90 || (diastolic > 0 && diastolic < 60)) return { level: 'watch', message: 'On the low side. See a doctor if you feel dizzy or faint.' };
-      if (value >= 130 || diastolic >= 85) return { level: 'watch', message: 'A little above ideal. Measure again on another day.' };
+        return {
+          level: 'urgent',
+          message:
+            'Very high. Rest 5 minutes and measure again. If still this high, see a doctor today. With chest pain, breathlessness or weakness, call 112.',
+        };
+      if (value >= 140 || diastolic >= 90)
+        return { level: 'watch', message: 'High. Measure on another day and show a doctor.' };
+      if (value < 90 || (diastolic > 0 && diastolic < 60))
+        return { level: 'watch', message: 'On the low side. See a doctor if you feel dizzy or faint.' };
+      if (value >= 130 || diastolic >= 85)
+        return { level: 'watch', message: 'A little above ideal. Measure again on another day.' };
       return { level: 'ok', message: 'Within the usual range.' };
     }
     case 'sugar':
-      if (value < 54) return { level: 'emergency', message: 'Dangerously low. Take sugar or juice now if awake, and get help.' };
-      if (value < 70) return { level: 'urgent', message: 'Low. Take sugar or juice now and check again in 15 minutes.' };
+      if (value < 54)
+        return { level: 'emergency', message: 'Dangerously low. Take sugar or juice now if awake, and get help.' };
+      if (value < 70)
+        return { level: 'urgent', message: 'Low. Take sugar or juice now and check again in 15 minutes.' };
       if (value > 300) return { level: 'urgent', message: 'Very high. See a doctor today.' };
       if (value >= 200) return { level: 'watch', message: 'High. Show this reading to a doctor.' };
-      if (value > 140) return { level: 'watch', message: 'May be high, depending on when you last ate. Ask a health worker.' };
+      if (value > 140)
+        return { level: 'watch', message: 'May be high, depending on when you last ate. Ask a health worker.' };
       return { level: 'ok', message: 'Not low, and not in the high range.' };
     case 'oxygen':
       if (value < 90) return { level: 'emergency', message: 'Dangerously low. Call 112 or 108 now.' };
-      if (value < 94) return { level: 'urgent', message: 'Low. Measure again with warm hands. If still low, see a doctor now.' };
+      if (value < 94)
+        return { level: 'urgent', message: 'Low. Measure again with warm hands. If still low, see a doctor now.' };
       return { level: 'ok', message: 'Within the usual range.' };
     case 'pulse':
-      if (value < 40 || value > 130) return { level: 'urgent', message: 'Rest and measure again. If it stays like this, see a doctor today.' };
-      if (value < 60 || value > 100) return { level: 'watch', message: 'Outside the usual resting range of 60 to 100.' };
+      if (value < 40 || value > 130)
+        return { level: 'urgent', message: 'Rest and measure again. If it stays like this, see a doctor today.' };
+      if (value < 60 || value > 100)
+        return { level: 'watch', message: 'Outside the usual resting range of 60 to 100.' };
       return { level: 'ok', message: 'Within the usual resting range.' };
     default:
       return { level: 'info', message: '' };

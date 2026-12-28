@@ -18,21 +18,46 @@ describe('ReplySplitter', () => {
   it('hides the JSON however the text is cut up', () => {
     const text = 'Drink water [1] [[note]].\n[[META]]{"urgency":"urgent","suggestions":["Yes","No","Since today"]}';
     for (let size = 1; size <= text.length; size += 1) {
-      expect(run(text, size)).toEqual({ visible: 'Drink water [1] [[note]].\n', urgency: 'urgent', suggestions: ['Yes', 'No', 'Since today'], causes: [] });
+      expect(run(text, size)).toEqual({
+        visible: 'Drink water [1] [[note]].\n',
+        urgency: 'urgent',
+        suggestions: ['Yes', 'No', 'Since today'],
+        causes: [],
+      });
     }
   });
 
   it('keeps the whole reply when the model forgets the marker', () => {
-    expect(run('Rest well [[ME', 3)).toEqual({ visible: 'Rest well [[ME', urgency: 'none', suggestions: [], causes: [] });
+    expect(run('Rest well [[ME', 3)).toEqual({
+      visible: 'Rest well [[ME',
+      urgency: 'none',
+      suggestions: [],
+      causes: [],
+    });
   });
 
   it('survives broken or hostile JSON', () => {
     expect(run('Hi[[META]]{"urgency":', 4)).toEqual({ visible: 'Hi', urgency: 'none', suggestions: [], causes: [] });
-    expect(run('Hi[[META]]{"urgency":"relax","suggestions":[1,"",{"a":1},"ok"]}', 4)).toEqual({ visible: 'Hi', urgency: 'none', suggestions: ['ok'], causes: [] });
+    expect(run('Hi[[META]]{"urgency":"relax","suggestions":[1,"",{"a":1},"ok"]}', 4)).toEqual({
+      visible: 'Hi',
+      urgency: 'none',
+      suggestions: ['ok'],
+      causes: [],
+    });
   });
 
   it('keeps only sensible possible causes, most likely first and never certain', () => {
-    const meta = { causes: [{ name: ' Flu ', chance: 20.4, serious: true }, { name: 'Cold', chance: 100, why: ' You\n sneeze. ', check: 7 }, { name: 'cold', chance: 9 }, { name: '', chance: 5 }, { name: 'X', chance: '50' }, { name: 'Y', chance: -3 }, null] };
+    const meta = {
+      causes: [
+        { name: ' Flu ', chance: 20.4, serious: true },
+        { name: 'Cold', chance: 100, why: ' You\n sneeze. ', check: 7 },
+        { name: 'cold', chance: 9 },
+        { name: '', chance: 5 },
+        { name: 'X', chance: '50' },
+        { name: 'Y', chance: -3 },
+        null,
+      ],
+    };
     expect(run(`Hi[[META]]${JSON.stringify(meta)}`, 5).causes).toEqual([
       { name: 'Cold', chance: 95, why: 'You sneeze.', check: '', serious: false },
       { name: 'Flu', chance: 20, why: '', check: '', serious: true },
@@ -43,12 +68,16 @@ describe('ReplySplitter', () => {
 describe('providers', () => {
   afterEach(() => vi.unstubAllEnvs());
   const setup = (env) => {
-    for (const name of ['GEMINI_API_KEY', 'GEMINI_MODEL', 'GROQ_API_KEY', 'GROQ_MODEL']) vi.stubEnv(name, env[name] ?? '');
+    for (const name of ['GEMINI_API_KEY', 'GEMINI_MODEL', 'GROQ_API_KEY', 'GROQ_MODEL'])
+      vi.stubEnv(name, env[name] ?? '');
     return providers().map((provider) => `${provider.name}:${provider.model}`);
   };
 
   it('tries Gemini first and keeps Groq as backup', () => {
-    expect(setup({ GEMINI_API_KEY: 'a', GROQ_API_KEY: 'b' })).toEqual(['gemini:gemini-3.5-flash-lite', 'groq:openai/gpt-oss-120b']);
+    expect(setup({ GEMINI_API_KEY: 'a', GROQ_API_KEY: 'b' })).toEqual([
+      'gemini:gemini-3.5-flash-lite',
+      'groq:openai/gpt-oss-120b',
+    ]);
   });
   it('replaces models that were switched off', () => {
     expect(setup({ GROQ_API_KEY: 'b', GROQ_MODEL: 'groq/compound-mini' })).toEqual(['groq:openai/gpt-oss-120b']);
@@ -71,7 +100,9 @@ describe('passwords', () => {
   });
   it('still accepts passwords saved by version 1', async () => {
     const { scryptSync } = await import('node:crypto');
-    expect(await verifyPassword('secret1', `abcd1234:${scryptSync('secret1', 'abcd1234', 64).toString('hex')}`)).toBe(true);
+    expect(await verifyPassword('secret1', `abcd1234:${scryptSync('secret1', 'abcd1234', 64).toString('hex')}`)).toBe(
+      true,
+    );
   });
 });
 
@@ -118,7 +149,11 @@ describe('assessVital', () => {
 it('parseOutbreaks puts India first and strips markup', () => {
   const row = (Title, day, Summary) => ({ Title, ItemDefaultUrl: `/${Title}`, PublicationDateAndTime: day, Summary });
   const items = parseOutbreaks({
-    value: [row('Mpox - Congo', '2026-12-20', '<p>Cases&nbsp;rise</p>'), row('Nipah - India', '2026-12-18', 'x'), { ItemDefaultUrl: '/no-title' }],
+    value: [
+      row('Mpox - Congo', '2026-12-20', '<p>Cases&nbsp;rise</p>'),
+      row('Nipah - India', '2026-12-18', 'x'),
+      { ItemDefaultUrl: '/no-title' },
+    ],
   });
   expect(items.map((item) => item.title)).toEqual(['Nipah - India', 'Mpox - Congo']);
   expect(items[1].summary).toBe('Cases rise');
