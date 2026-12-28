@@ -10,11 +10,17 @@ function serviceWorker(): Plugin {
     apply: 'build',
     generateBundle(_, bundle) {
       // Fonts are saved when first used; the simple version never needs them.
-      const files = Object.keys(bundle).filter((file) => /\.(js|css)$/.test(file)).map((file) => `/${file}`).sort();
+      const files = Object.keys(bundle)
+        .filter((file) => /\.(js|css)$/.test(file))
+        .map((file) => `/${file}`)
+        .sort();
       const list = ['/', '/manifest.webmanifest', '/icon-192.png', '/run-neeti-mark-small.png', ...files];
       const template = readFileSync(new URL('./scripts/sw-template.js', import.meta.url), 'utf8');
       const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
-      const version = createHash('sha256').update(template + html + list.join()).digest('hex').slice(0, 12);
+      const version = createHash('sha256')
+        .update(template + html + list.join())
+        .digest('hex')
+        .slice(0, 12);
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',

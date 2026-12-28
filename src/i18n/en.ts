@@ -2,7 +2,8 @@ export const en = {
   greeting: 'Namaste, {name}',
   greetingGuest: 'Namaste',
   intro: 'How can I assist you with your health today?',
-  disclaimer: 'This chatbot provides general health guidance only and is not a substitute for professional medical advice.',
+  disclaimer:
+    'This chatbot provides general health guidance only and is not a substitute for professional medical advice.',
   online: 'Online - Ask me anything',
   offline: 'No internet. First aid still works.',
   placeholder: 'Type your health question here...',
@@ -17,7 +18,11 @@ export const en = {
   stop: 'Stop',
   thinking: 'Thinking…',
   retry: 'Try again',
-  quickPrompts: ['I have a fever and cold symptoms', 'I have stomach pain since morning', 'I feel weak and dizzy today'],
+  quickPrompts: [
+    'I have a fever and cold symptoms',
+    'I have stomach pain since morning',
+    'I feel weak and dizzy today',
+  ],
   firstAid: 'First aid',
   alerts: 'WHO alerts',
   alertsError: 'Alerts cannot be loaded right now.',

@@ -3,7 +3,8 @@ import { api } from '../lib/api';
 
 export type VoiceStatus = 'idle' | 'recording' | 'transcribing';
 /** Codes, not sentences, so the screen can show them in the chosen language. */
-export type VoiceNote = 'recording' | 'transcribing' | 'voiceAdded' | 'tooShort' | 'notHeard' | 'micBlocked' | 'micUnsupported';
+export type VoiceNote =
+  'recording' | 'transcribing' | 'voiceAdded' | 'tooShort' | 'notHeard' | 'micBlocked' | 'micUnsupported';
 
 const MIN_RECORDING_MS = 1200;
 const MAX_RECORDING_MS = 90_000;

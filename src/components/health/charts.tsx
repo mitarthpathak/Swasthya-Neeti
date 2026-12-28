@@ -50,7 +50,8 @@ function Plot({ label, width, count, x, y, ticks, tooltip, children }: PlotProps
   const point = (event: PointerEvent<SVGSVGElement>) => {
     const at = event.clientX - event.currentTarget.getBoundingClientRect().left;
     let nearest = 0;
-    for (let index = 1; index < count; index += 1) if (Math.abs(x(index) - at) < Math.abs(x(nearest) - at)) nearest = index;
+    for (let index = 1; index < count; index += 1)
+      if (Math.abs(x(index) - at) < Math.abs(x(nearest) - at)) nearest = index;
     setActive(nearest);
   };
   const step = (event: KeyboardEvent) => {
@@ -77,13 +78,17 @@ function Plot({ label, width, count, x, y, ticks, tooltip, children }: PlotProps
         {ticks.map((tick) => (
           <g key={tick}>
             <line className="plot-grid" x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} />
-            <text className="plot-text" dy="0.32em" textAnchor="end" x={PAD.left - 8} y={y(tick)}>{tick}</text>
+            <text className="plot-text" dy="0.32em" textAnchor="end" x={PAD.left - 8} y={y(tick)}>
+              {tick}
+            </text>
           </g>
         ))}
         {children(shown)}
       </svg>
       {shown !== null && (
-        <div className="plot-tip" role="status" style={{ left: Math.min(Math.max(x(shown), 70), width - 70) }}>{tooltip(shown)}</div>
+        <div className="plot-tip" role="status" style={{ left: Math.min(Math.max(x(shown), 70), width - 70) }}>
+          {tooltip(shown)}
+        </div>
       )}
     </div>
   );
@@ -98,7 +103,17 @@ const scaleY = (ticks: number[]) => {
 export type Reading = { at: string; value: number; value2?: number | null };
 
 /** One kind of reading over time. Blood pressure has two lines on the same scale. */
-export function TrendChart({ readings, label, unit, names }: { readings: Reading[]; label: string; unit: string; names?: [string, string] }) {
+export function TrendChart({
+  readings,
+  label,
+  unit,
+  names,
+}: {
+  readings: Reading[];
+  label: string;
+  unit: string;
+  names?: [string, string];
+}) {
   const [ref, width] = useWidth();
   const values = readings.flatMap(({ value, value2 }) => (names && value2 != null ? [value, value2] : [value]));
   const low = Math.min(...values);
@@ -109,25 +124,46 @@ export function TrendChart({ readings, label, unit, names }: { readings: Reading
   const times = readings.map(({ at }) => new Date(at).getTime());
   const span = times.at(-1)! - times[0] || 1;
   const x = (index: number) => PAD.left + 8 + ((times[index] - times[0]) / span) * (width - PAD.left - PAD.right - 16);
-  const path = (pick: (reading: Reading) => number) => readings.map((reading, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(pick(reading)).toFixed(1)}`).join('');
-  const series = [{ name: names?.[0], pick: (reading: Reading) => reading.value }, ...(names ? [{ name: names[1], pick: (reading: Reading) => reading.value2 ?? 0 }] : [])];
+  const path = (pick: (reading: Reading) => number) =>
+    readings
+      .map((reading, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(pick(reading)).toFixed(1)}`)
+      .join('');
+  const series = [
+    { name: names?.[0], pick: (reading: Reading) => reading.value },
+    ...(names ? [{ name: names[1], pick: (reading: Reading) => reading.value2 ?? 0 }] : []),
+  ];
   const text = (reading: Reading) => `${names ? `${reading.value}/${reading.value2}` : reading.value} ${unit}`;
 
   return (
     <div ref={ref}>
-      {names && <p className="legend">{series.map(({ name }, index) => <span key={name}><i className={`swatch swatch-${index + 1}`} /> {name}</span>)}</p>}
+      {names && (
+        <p className="legend">
+          {series.map(({ name }, index) => (
+            <span key={name}>
+              <i className={`swatch swatch-${index + 1}`} /> {name}
+            </span>
+          ))}
+        </p>
+      )}
       <Plot
         count={readings.length}
         label={`${label}, ${readings.length} readings. Latest ${text(readings.at(-1)!)}. Use the arrow keys to read each one.`}
         ticks={ticks}
-        tooltip={(index) => <><strong>{text(readings[index])}</strong><span>{formatDateTime(readings[index].at)}</span></>}
+        tooltip={(index) => (
+          <>
+            <strong>{text(readings[index])}</strong>
+            <span>{formatDateTime(readings[index].at)}</span>
+          </>
+        )}
         width={width}
         x={x}
         y={y}
       >
         {(active) => (
           <>
-            {active !== null && <line className="plot-cross" x1={x(active)} x2={x(active)} y1={PAD.top} y2={HEIGHT - PAD.bottom} />}
+            {active !== null && (
+              <line className="plot-cross" x1={x(active)} x2={x(active)} y1={PAD.top} y2={HEIGHT - PAD.bottom} />
+            )}
             {series.map(({ pick }, line) => (
               <g className={`line-${line + 1}`} key={line}>
                 <path d={path(pick)} />
@@ -136,8 +172,14 @@ export function TrendChart({ readings, label, unit, names }: { readings: Reading
                 ))}
               </g>
             ))}
-            <text className="plot-text" x={PAD.left} y={HEIGHT - 6}>{formatDate(readings[0].at)}</text>
-            {width > 300 && <text className="plot-text" textAnchor="end" x={width - PAD.right} y={HEIGHT - 6}>{formatDate(readings.at(-1)!.at)}</text>}
+            <text className="plot-text" x={PAD.left} y={HEIGHT - 6}>
+              {formatDate(readings[0].at)}
+            </text>
+            {width > 300 && (
+              <text className="plot-text" textAnchor="end" x={width - PAD.right} y={HEIGHT - 6}>
+                {formatDate(readings.at(-1)!.at)}
+              </text>
+            )}
           </>
         )}
       </Plot>
@@ -161,7 +203,12 @@ export function DayBars({ days, label }: { days: { date: string; count: number }
         count={days.length}
         label={`${label}. ${days.reduce((sum, { count }) => sum + count, 0)} in total.`}
         ticks={ticks}
-        tooltip={(index) => <><strong>{days[index].count}</strong><span>{day(days[index].date)}</span></>}
+        tooltip={(index) => (
+          <>
+            <strong>{days[index].count}</strong>
+            <span>{day(days[index].date)}</span>
+          </>
+        )}
         width={width}
         x={x}
         y={y}
@@ -181,8 +228,12 @@ export function DayBars({ days, label }: { days: { date: string; count: number }
                 />
               );
             })}
-            <text className="plot-text" x={PAD.left} y={HEIGHT - 6}>{day(days[0].date)}</text>
-            <text className="plot-text" textAnchor="end" x={width - PAD.right} y={HEIGHT - 6}>Today</text>
+            <text className="plot-text" x={PAD.left} y={HEIGHT - 6}>
+              {day(days[0].date)}
+            </text>
+            <text className="plot-text" textAnchor="end" x={width - PAD.right} y={HEIGHT - 6}>
+              Today
+            </text>
           </>
         )}
       </Plot>

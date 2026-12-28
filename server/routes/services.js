@@ -34,7 +34,10 @@ router.get('/health/ai', rateLimit({ name: 'ai-check', max: 10, minutes: 10 }), 
     success: true,
     working: models.some((model) => model.ok),
     models,
-    keys: { GEMINI_API_KEY: isRealKey(process.env.GEMINI_API_KEY) ? 'set' : 'missing', GROQ_API_KEY: isRealKey(process.env.GROQ_API_KEY) ? 'set' : 'missing' },
+    keys: {
+      GEMINI_API_KEY: isRealKey(process.env.GEMINI_API_KEY) ? 'set' : 'missing',
+      GROQ_API_KEY: isRealKey(process.env.GROQ_API_KEY) ? 'set' : 'missing',
+    },
   });
 });
 
@@ -46,12 +49,17 @@ router.get('/health-updates', async (_req, res) => {
   res.json({ success: true, items, fetchedAt: new Date(fetchedAt).toISOString() });
 });
 
-const uploadAudio = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } }).single('audio');
+const uploadAudio = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+}).single('audio');
 
 router.post('/transcribe', rateLimit({ name: 'voice', max: 60, minutes: 10 }), uploadAudio, async (req, res) => {
   if (!req.file) throw new HttpError(400, 'No recording was received. Please try again.');
-  if (req.file.size < MIN_AUDIO_BYTES) throw new HttpError(400, 'That recording was too short. Please speak for at least 2 seconds.');
-  if (!isRealKey(process.env.GROQ_API_KEY)) throw new HttpError(503, 'Voice typing is not set up on this server yet. Please type your question.');
+  if (req.file.size < MIN_AUDIO_BYTES)
+    throw new HttpError(400, 'That recording was too short. Please speak for at least 2 seconds.');
+  if (!isRealKey(process.env.GROQ_API_KEY))
+    throw new HttpError(503, 'Voice typing is not set up on this server yet. Please type your question.');
   try {
     const heard = await transcribe({
       audio: req.file.buffer,

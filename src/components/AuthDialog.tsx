@@ -5,7 +5,15 @@ import { Modal } from './Modal';
 
 export const GENDERS = ['Female', 'Male', 'Other', 'Prefer not to say'];
 
-export function AuthDialog({ initialMode, onAuth, onClose }: { initialMode: AuthMode; onAuth: (user: User) => void; onClose: () => void }) {
+export function AuthDialog({
+  initialMode,
+  onAuth,
+  onClose,
+}: {
+  initialMode: AuthMode;
+  onAuth: (user: User) => void;
+  onClose: () => void;
+}) {
   const [mode, setMode] = useState(initialMode);
   const [error, setError] = useState('');
   const [isBusy, setIsBusy] = useState(false);
@@ -23,7 +31,14 @@ export function AuthDialog({ initialMode, onAuth, onClose }: { initialMode: Auth
     setIsBusy(true);
     try {
       const user = isSignUp
-        ? await api.signUp({ username, email: field('email').trim(), password, confirmPassword: password, age: field('age'), gender: field('gender') })
+        ? await api.signUp({
+            username,
+            email: field('email').trim(),
+            password,
+            confirmPassword: password,
+            age: field('age'),
+            gender: field('gender'),
+          })
         : await api.signIn(username, password);
       onAuth(user);
     } catch (problem) {
@@ -39,11 +54,21 @@ export function AuthDialog({ initialMode, onAuth, onClose }: { initialMode: Auth
 
   return (
     <Modal onClose={onClose} title={isSignUp ? 'Create your account' : 'Welcome back'}>
-      <p className="muted">{isSignUp ? 'Save your chats, reminders and readings. Only you can see them.' : 'Sign in to see your saved chats and health records.'}</p>
+      <p className="muted">
+        {isSignUp
+          ? 'Save your chats, reminders and readings. Only you can see them.'
+          : 'Sign in to see your saved chats and health records.'}
+      </p>
       <form className="form" onSubmit={submit}>
         <label className="field">
           <span>{isSignUp ? 'Username' : 'Username or email'}</span>
-          <input autoCapitalize="none" autoComplete="username" maxLength={isSignUp ? 40 : 120} name="username" required />
+          <input
+            autoCapitalize="none"
+            autoComplete="username"
+            maxLength={isSignUp ? 40 : 120}
+            name="username"
+            required
+          />
         </label>
         {isSignUp && (
           <label className="field">
@@ -53,7 +78,13 @@ export function AuthDialog({ initialMode, onAuth, onClose }: { initialMode: Auth
         )}
         <label className="field">
           <span>Password</span>
-          <input autoComplete={isSignUp ? 'new-password' : 'current-password'} minLength={isSignUp ? 8 : undefined} name="password" required type="password" />
+          <input
+            autoComplete={isSignUp ? 'new-password' : 'current-password'}
+            minLength={isSignUp ? 8 : undefined}
+            name="password"
+            required
+            type="password"
+          />
           {isSignUp && <small>At least 8 characters.</small>}
         </label>
         {isSignUp && (
@@ -70,20 +101,40 @@ export function AuthDialog({ initialMode, onAuth, onClose }: { initialMode: Auth
               <label className="field">
                 <span>Gender</span>
                 <select defaultValue="" name="gender" required>
-                  <option disabled value="">Choose</option>
-                  {GENDERS.map((gender) => <option key={gender}>{gender}</option>)}
+                  <option disabled value="">
+                    Choose
+                  </option>
+                  {GENDERS.map((gender) => (
+                    <option key={gender}>{gender}</option>
+                  ))}
                 </select>
               </label>
             </div>
           </>
         )}
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="button" disabled={isBusy} type="submit">{isBusy ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'}</button>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="button" disabled={isBusy} type="submit">
+          {isBusy ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'}
+        </button>
       </form>
       <p className="muted modal-foot">
         {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
-        <button className="text-button" onClick={() => change(isSignUp ? 'signin' : 'signup')} type="button">{isSignUp ? 'Sign in' : 'Create an account'}</button>
-        {isSignUp && <> · <a href="#privacy" onClick={onClose}>How we use your data</a></>}
+        <button className="text-button" onClick={() => change(isSignUp ? 'signin' : 'signup')} type="button">
+          {isSignUp ? 'Sign in' : 'Create an account'}
+        </button>
+        {isSignUp && (
+          <>
+            {' '}
+            ·{' '}
+            <a href="#privacy" onClick={onClose}>
+              How we use your data
+            </a>
+          </>
+        )}
       </p>
     </Modal>
   );

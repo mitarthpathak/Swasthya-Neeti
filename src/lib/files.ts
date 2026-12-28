@@ -19,6 +19,10 @@ export async function shrinkPhoto(file: File): Promise<Blob> {
   canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This photo could not be read.'))), 'image/jpeg', 0.85);
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('This photo could not be read.'))),
+      'image/jpeg',
+      0.85,
+    );
   });
 }

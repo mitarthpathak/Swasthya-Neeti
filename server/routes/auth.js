@@ -86,7 +86,8 @@ router.post('/auth/signout', requireDatabase, async (req, res) => {
 
 /** Who is signed in. Guests get null, not an error. */
 router.get('/auth/me', (req, res) => {
-  if (req.sessionLookupFailed) throw new HttpError(503, 'We could not reach our storage. Please try again in a minute.');
+  if (req.sessionLookupFailed)
+    throw new HttpError(503, 'We could not reach our storage. Please try again in a minute.');
   res.json({ success: true, user: req.user ? publicUser(req.user) : null });
 });
 
@@ -97,7 +98,8 @@ router.patch('/account', requireDatabase, requireUser, async (req, res) => {
   if (body.gender !== undefined) changes.gender = readGender(body.gender);
   if (body.phone !== undefined) {
     changes.phone = text(body.phone, 20);
-    if (changes.phone && !/^\+?[\d\s-]{7,16}$/.test(changes.phone)) throw new HttpError(400, 'Please enter a valid phone number.');
+    if (changes.phone && !/^\+?[\d\s-]{7,16}$/.test(changes.phone))
+      throw new HttpError(400, 'Please enter a valid phone number.');
   }
   const user = await User.findByIdAndUpdate(req.user._id, changes, { returnDocument: 'after' });
   res.json({ success: true, user: publicUser(user) });
@@ -106,7 +108,8 @@ router.patch('/account', requireDatabase, requireUser, async (req, res) => {
 const passwordLimit = rateLimit({ name: 'password', max: 10, minutes: 15 });
 
 async function confirmPassword(req, value) {
-  if (!(await verifyPassword(password(value), req.user.passwordHash))) throw new HttpError(403, 'Your current password is not correct.');
+  if (!(await verifyPassword(password(value), req.user.passwordHash)))
+    throw new HttpError(403, 'Your current password is not correct.');
 }
 
 router.post('/account/password', requireDatabase, requireUser, passwordLimit, async (req, res) => {
@@ -133,13 +136,23 @@ router.get('/account/stats', requireDatabase, requireUser, async (req, res) => {
     Vital.countDocuments({ userEmail }),
     ChatMessage.aggregate([
       { $match: { userEmail, role: 'user', createdAt: { $gte: since } } },
-      { $group: { _id: { $dateToString: { date: '$createdAt', format: '%Y-%m-%d', timezone: 'Asia/Kolkata' } }, count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: { $dateToString: { date: '$createdAt', format: '%Y-%m-%d', timezone: 'Asia/Kolkata' } },
+          count: { $sum: 1 },
+        },
+      },
     ]),
   ]);
   const counts = new Map(days.map((day) => [day._id, day.count]));
   res.json({
     success: true,
-    stats: { conversations: conversations.length, reports, vitals, days: dates.map((date) => ({ date, count: counts.get(date) ?? 0 })) },
+    stats: {
+      conversations: conversations.length,
+      reports,
+      vitals,
+      days: dates.map((date) => ({ date, count: counts.get(date) ?? 0 })),
+    },
   });
 });
 

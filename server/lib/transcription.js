@@ -6,8 +6,22 @@ const EXACT_WORDS_PROMPT =
 
 // Whisper invents these when it is given silence.
 const SILENCE_PHRASES = new Set([
-  '', 'you', 'music', 'bye', 'goodbye', 'thanks', 'thank you', 'the end', 'subscribe', 'please subscribe', 'like and subscribe',
-  'thank you for watching', 'thanks for watching', 'subtitles by', 'subtitles by the amara org community', 'amara org',
+  '',
+  'you',
+  'music',
+  'bye',
+  'goodbye',
+  'thanks',
+  'thank you',
+  'the end',
+  'subscribe',
+  'please subscribe',
+  'like and subscribe',
+  'thank you for watching',
+  'thanks for watching',
+  'subtitles by',
+  'subtitles by the amara org community',
+  'amara org',
 ]);
 
 export function audioExtension(mimeType = '', filename = '') {
@@ -19,7 +33,11 @@ export function audioExtension(mimeType = '', filename = '') {
 /** True when the "speech" is probably Whisper filling in silence. */
 export function isLikelySilence({ text = '', segments = [] }) {
   // Vowel signs in Indian scripts are marks (\p{M}); dropping them would mangle words.
-  const normalized = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const normalized = text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (SILENCE_PHRASES.has(normalized)) return true;
 
   const chances = segments.map((segment) => segment.no_speech_prob).filter((value) => typeof value === 'number');

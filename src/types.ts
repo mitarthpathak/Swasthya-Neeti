@@ -46,16 +46,35 @@ export type Reminder = {
   createdAt: string;
 };
 
-export type Vital = { _id: string; type: VitalType; value: number; value2: number | null; note?: string; recordedAt: string };
+export type Vital = {
+  _id: string;
+  type: VitalType;
+  value: number;
+  value2: number | null;
+  note?: string;
+  recordedAt: string;
+};
 
-export type ReportFinding = { name: string; value: string; range: string; status: 'low' | 'normal' | 'high' | 'unclear'; meaning: string };
+export type ReportFinding = {
+  name: string;
+  value: string;
+  range: string;
+  status: 'low' | 'normal' | 'high' | 'unclear';
+  meaning: string;
+};
 
 export type Report = {
   _id: string;
   filename: string;
   language: string;
   createdAt: string;
-  explanation: { title: string; summary: string; findings: ReportFinding[]; questions: string[]; seeDoctorSoon: boolean };
+  explanation: {
+    title: string;
+    summary: string;
+    findings: ReportFinding[];
+    questions: string[];
+    seeDoctorSoon: boolean;
+  };
 };
 
 export type HealthAlert = { title: string; url: string; date: string; summary: string; source: string; india: boolean };

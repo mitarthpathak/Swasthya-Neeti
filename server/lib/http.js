@@ -21,7 +21,8 @@ export function errorHandler(error, req, res, _next) {
   let message = 'Something went wrong on our side. Please try again.';
 
   if (error instanceof HttpError) message = error.message;
-  else if (error.code === 'LIMIT_FILE_SIZE') [status, message] = [413, 'This file is too large. Please choose one under 4 MB.'];
+  else if (error.code === 'LIMIT_FILE_SIZE')
+    [status, message] = [413, 'This file is too large. Please choose one under 4 MB.'];
   else if (error.name === 'MulterError') [status, message] = [400, 'The file could not be read. Please try again.'];
   else if (error.type === 'entity.too.large') message = 'That message is too long.';
   else if (status < 500) message = 'The request could not be understood.';

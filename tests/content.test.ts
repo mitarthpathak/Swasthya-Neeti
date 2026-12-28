@@ -35,16 +35,19 @@ describe('first aid guide', () => {
 });
 
 describe('interface languages', () => {
-  it.each(LANGUAGES.filter(({ code }) => code !== 'en'))('$name has every text, its own script and the right numbers', async ({ code }) => {
-    const { copy } = await import(`../src/i18n/${code}.ts`);
-    expect(Object.keys(copy)).toEqual(Object.keys(en));
-    for (const [key, english] of Object.entries(en)) {
-      const text = [copy[key]].flat().join(' ');
-      expect(text.trim(), key).not.toBe('');
-      expect(text.match(/\d+/g) ?? [], key).toEqual([english].flat().join(' ').match(/\d+/g) ?? []);
-      if (key !== 'greeting') expect(text, key).toMatch(/\P{ASCII}/u);
-    }
-    expect(copy.greeting).toContain('{name}');
-    expect(copy.quickPrompts).toHaveLength(3);
-  });
+  it.each(LANGUAGES.filter(({ code }) => code !== 'en'))(
+    '$name has every text, its own script and the right numbers',
+    async ({ code }) => {
+      const { copy } = await import(`../src/i18n/${code}.ts`);
+      expect(Object.keys(copy)).toEqual(Object.keys(en));
+      for (const [key, english] of Object.entries(en)) {
+        const text = [copy[key]].flat().join(' ');
+        expect(text.trim(), key).not.toBe('');
+        expect(text.match(/\d+/g) ?? [], key).toEqual([english].flat().join(' ').match(/\d+/g) ?? []);
+        if (key !== 'greeting') expect(text, key).toMatch(/\P{ASCII}/u);
+      }
+      expect(copy.greeting).toContain('{name}');
+      expect(copy.quickPrompts).toHaveLength(3);
+    },
+  );
 });
