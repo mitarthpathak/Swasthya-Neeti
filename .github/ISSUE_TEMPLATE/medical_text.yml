@@ -1,0 +1,32 @@
+name: Medical text or translation problem
+description: A missed danger sign, a wrong first aid step, or a bad translation
+title: "Health text: "
+body:
+  - type: markdown
+    attributes:
+      value: "**In an emergency in India call 112 or 108.** This page is public: invent the details, and do not describe a real person's health."
+  - type: textarea
+    id: text
+    attributes:
+      label: What did the app say, or fail to notice?
+      description: Copy the message you typed and the answer, or name the first aid page.
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: What should it say?
+      description: Link a medical source if you have one.
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Who are you?
+      options: [Doctor or nurse, Other health worker, Native speaker, Someone else]

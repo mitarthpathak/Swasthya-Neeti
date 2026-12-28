@@ -1,0 +1,38 @@
+name: Release
+
+# Run by hand from the Actions tab, on main. Publishes the version in
+# package.json; see docs/releasing.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Read the version and its notes
+        run: |
+          version=$(node -p "require('./package.json').version")
+          node scripts/release-notes.mjs "$version" > "$RUNNER_TEMP/notes.md"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --silent 2>/dev/null; then
+            echo "::error::v$version already exists. Raise the version in package.json first."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run check
+      - name: Publish the GitHub release
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Swasthya-Neeti $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
