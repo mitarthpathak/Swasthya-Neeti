@@ -30,5 +30,5 @@ The [README](../README.md#how-it-is-built) explains how a question is answered.
 
 - **`shared/` runs in the browser and on the server.** Do not use Node or browser features there.
 - **The tests start a real MongoDB in memory** and download it on the first run.
-- **Rules look for words, not meaning.** "No chest pain" may still give a warning. That is the safer mistake.
+- **Rules look for words, not meaning.** They know some negatives, such as "no chest pain", but not every way to say it. When unsure, a rule should warn.
 - **Indian scripts have no word boundaries in regular expressions.** Use the `native` lists, not `\b`.

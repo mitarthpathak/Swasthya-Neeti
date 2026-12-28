@@ -9,7 +9,7 @@ export default tseslint.config(
   { ignores: ['dist/**', 'public/**', 'docs/**', 'coverage/**'] },
   js.configs.recommended,
   {
-    files: ['**/*.js'],
+    files: ['**/*.{js,mjs}'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-unused-vars': unused },
   },
