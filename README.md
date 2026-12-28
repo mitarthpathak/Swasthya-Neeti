@@ -104,7 +104,8 @@ Security in short: sessions are HttpOnly cookies stored hashed, passwords use sc
 | `npm run dev` | Website and API with live reload |
 | `npm run demo` | The same, with no keys |
 | `npm test` | All tests |
-| `npm run check` | Types, tests and build. CI runs this too |
+| `npm run format` | Fix the formatting |
+| `npm run check` | Formatting, lint, types, tests and build. CI runs this too |
 
 **Changing medical text or danger-sign rules:** ask a clinician to review it, update English and Hindi together, and run the tests. They check that both languages have the same steps and numbers.
 

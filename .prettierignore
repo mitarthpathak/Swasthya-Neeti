@@ -1,0 +1,8 @@
+# Only code is formatted. Prose, data and workflow files are laid out by hand.
+*.md
+*.json
+*.yml
+*.html
+public/
+docs/
+dist/
